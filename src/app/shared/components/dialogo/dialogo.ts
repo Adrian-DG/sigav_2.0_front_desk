@@ -36,14 +36,16 @@ export class DialogoAcciones {}
   template: `
     <dialog
       #nativo
-      class="m-auto overflow-hidden rounded-2xl bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-neutral-900/50"
+      class="m-auto max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-neutral-900/50 open:flex"
       [class]="ancho() === 'amplio' ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'"
+      [style.width.px]="tamano()?.ancho"
+      [style.height.px]="tamano()?.alto"
       [attr.aria-labelledby]="idTitulo"
       (cancel)="alCancelar($event)"
       (close)="alCerrarNativo()"
       (click)="cerrarSiEsFondo($event)"
     >
-      <div class="flex items-start justify-between gap-4 border-b border-neutral-100 px-6 py-5">
+      <div class="flex shrink-0 items-start justify-between gap-4 border-b border-neutral-100 px-6 py-5">
         <div class="min-w-0">
           <h2 [id]="idTitulo" class="text-lg font-extrabold">{{ titulo() }}</h2>
           @if (descripcion()) {
@@ -61,15 +63,28 @@ export class DialogoAcciones {}
         </button>
       </div>
 
-      <div class="max-h-[65vh] overflow-y-auto px-6 py-5">
+      <div class="overflow-y-auto px-6 py-5" [class]="tamano() ? 'min-h-0 flex-1' : 'max-h-[65vh]'">
         <ng-content />
       </div>
 
       @if (acciones()) {
-        <div class="flex flex-wrap justify-end gap-2 border-t border-neutral-100 px-6 py-4">
+        <div class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-neutral-100 px-6 py-4">
           <ng-content select="[dialogoAcciones]" />
         </div>
       }
+
+      <!-- Asa para redimensionar: el diálogo está centrado, así que crece hacia ambos lados -->
+      <div
+        aria-hidden="true"
+        title="Arrastre para cambiar el tamaño (doble clic restablece)"
+        class="absolute right-0 bottom-0 z-10 flex h-5 w-5 cursor-se-resize touch-none items-end justify-end p-1 text-neutral-300 hover:text-neutral-500"
+        (pointerdown)="iniciarRedimension($event)"
+        (dblclick)="tamano.set(null)"
+      >
+        <svg viewBox="0 0 10 10" class="h-2.5 w-2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M9 1 1 9M9 5 5 9" />
+        </svg>
+      </div>
 
       @if (confirmandoDescarte()) {
         <!-- Confirmación sobre el contenido: el formulario sigue debajo, intacto -->
@@ -129,6 +144,8 @@ export class Dialogo {
   private readonly botonSeguir = viewChild<ElementRef<HTMLButtonElement>>('seguir');
 
   protected readonly confirmandoDescarte = signal(false);
+  /** Tamaño elegido por el usuario arrastrando el asa; null = tamaño por defecto. */
+  protected readonly tamano = signal<{ ancho: number; alto: number } | null>(null);
   /** Ya se confirmó el descarte: el próximo cierre pasa sin preguntar. */
   private descarteConfirmado = false;
   /** El cierre lo hizo este componente (ya emitió `cerrar` o lo pidió el padre): el evento close se ignora. */
@@ -141,6 +158,7 @@ export class Dialogo {
         this.descarteConfirmado = false;
         this.cerradoPorCodigo = false;
         this.confirmandoDescarte.set(false);
+        this.tamano.set(null);
         dialogo.showModal();
       } else if (!this.abierto() && dialogo.open) {
         this.cerradoPorCodigo = true;
@@ -201,6 +219,35 @@ export class Dialogo {
     this.cerradoPorCodigo = true;
     this.dialogo().nativeElement.close();
     this.cerrar.emit();
+  }
+
+  /**
+   * Arrastre del asa inferior derecha. Como el diálogo está centrado (margin auto), crece por los dos
+   * lados: el cambio se duplica para que la esquina siga al puntero.
+   */
+  protected iniciarRedimension(evento: PointerEvent): void {
+    if (evento.button !== 0) return;
+    evento.preventDefault();
+    const asa = evento.currentTarget as HTMLElement;
+    const inicio = this.dialogo().nativeElement.getBoundingClientRect();
+    const x0 = evento.clientX;
+    const y0 = evento.clientY;
+    const limitar = (valor: number, min: number, max: number) => Math.max(Math.min(min, max), Math.min(valor, max));
+
+    const mover = (e: PointerEvent) =>
+      this.tamano.set({
+        ancho: limitar(inicio.width + 2 * (e.clientX - x0), 320, window.innerWidth - 32),
+        alto: limitar(inicio.height + 2 * (e.clientY - y0), 200, window.innerHeight - 32),
+      });
+    const soltar = () => {
+      asa.removeEventListener('pointermove', mover);
+      asa.removeEventListener('pointerup', soltar);
+      asa.removeEventListener('pointercancel', soltar);
+    };
+    asa.setPointerCapture(evento.pointerId);
+    asa.addEventListener('pointermove', mover);
+    asa.addEventListener('pointerup', soltar);
+    asa.addEventListener('pointercancel', soltar);
   }
 
   /** Un clic directo sobre <dialog> (no sobre su contenido) es un clic en el fondo. */
