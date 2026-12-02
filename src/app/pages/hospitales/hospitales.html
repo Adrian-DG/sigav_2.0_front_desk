@@ -1,0 +1,92 @@
+<app-module-page
+  titulo="Hospitales"
+  descripcion="Centros de salud que reciben a los pacientes trasladados por las ambulancias."
+  icono="hospital"
+>
+  <app-button moduloAcciones variant="ghost" [bloque]="false" [loading]="hospitales.isLoading()" (click)="hospitales.reload()">
+    <app-icon name="actualizar" class="h-4 w-4" /> Actualizar
+  </app-button>
+  <app-button moduloAcciones [bloque]="false" (click)="editando.set('nuevo')">
+    <app-icon name="agregar" class="h-4 w-4" /> Nuevo hospital
+  </app-button>
+
+  <div moduloFiltros class="contents">
+    <app-filtro etiqueta="Buscar" class="w-full sm:w-72">
+      <app-busqueda placeholder="Nombre del centro" [(valor)]="busqueda" />
+    </app-filtro>
+    <app-filtro etiqueta="Provincia" class="w-full sm:w-60">
+      <app-selector [opciones]="provincias()" placeholder="Todas" [(valor)]="provinciaId" />
+    </app-filtro>
+    <label class="flex min-h-10 items-center gap-2 text-sm font-semibold text-neutral-600">
+      <input
+        type="checkbox"
+        class="h-4 w-4 rounded accent-primary-500"
+        [checked]="incluirInactivos()"
+        (change)="incluirInactivos.set($any($event.target).checked)"
+      />
+      Incluir inactivos
+    </label>
+    @if (hayFiltros()) {
+      <button type="button" class="min-h-10 rounded-xl px-3 text-sm font-bold text-primary-600 hover:bg-primary-50" (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    }
+  </div>
+
+  <div class="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
+    <app-estado-lista
+      [cargando]="hospitales.isLoading()"
+      [error]="error()"
+      [hayDatos]="!!lista()?.length"
+      tituloVacio="No hay hospitales"
+      [textoVacio]="hayFiltros() ? 'Ningún centro de salud coincide con los filtros aplicados.' : 'Aún no se han registrado centros de salud.'"
+      (reintentar)="hospitales.reload()"
+    >
+      @if (lista(); as hs) {
+        <p class="border-b border-neutral-100 px-4 py-2 text-xs font-semibold text-neutral-500">
+          {{ hs.length }} {{ hs.length === 1 ? 'centro de salud' : 'centros de salud' }}
+        </p>
+        <div class="overflow-x-auto">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Centro de salud</th>
+                <th>Provincia</th>
+                <th>Traslados recibidos</th>
+                <th>Estado</th>
+                <th><span class="sr-only">Opciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of hs; track h.id) {
+                <tr class="cursor-pointer" [class.opacity-60]="!h.isActive" (click)="editando.set(h)" (contextmenu)="abrirOpciones($event, h)">
+                  <td class="min-w-64 font-semibold text-neutral-900">{{ h.nombre }}</td>
+                  <td class="min-w-40">{{ h.provincia ?? '—' }}</td>
+                  <td>{{ h.atenciones }}</td>
+                  <td>
+                    <app-badge [tono]="h.isActive ? 'secondary' : 'neutral'">{{ h.isActive ? 'Activo' : 'Inactivo' }}</app-badge>
+                  </td>
+                  <td class="w-12 text-right align-middle">
+                    <button
+                      type="button"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-primary-50 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-primary-200 focus-visible:outline-none disabled:opacity-50"
+                      aria-haspopup="menu"
+                      [attr.aria-label]="'Opciones de ' + h.nombre"
+                      [disabled]="cambiandoEstado() === h.id"
+                      (click)="$event.stopPropagation(); abrirOpciones($event, h)"
+                    >
+                      <app-icon name="masOpciones" class="h-5 w-5" />
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </app-estado-lista>
+  </div>
+</app-module-page>
+
+<app-editar-hospital [hospital]="editando()" [provincias]="provincias()" (cerrar)="editando.set(null)" (guardado)="guardado($event)" />
+<app-menu-contextual />

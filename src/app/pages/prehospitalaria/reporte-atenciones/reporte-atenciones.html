@@ -1,0 +1,50 @@
+<app-dialogo
+  [abierto]="abierto()"
+  titulo="Reporte de atenciones prehospitalarias"
+  descripcion="Excel con cada paciente atendido por las ambulancias y sus tomas de signos vitales."
+  [ocupado]="descargando()"
+  (cerrar)="cerrar.emit()"
+>
+  <fieldset class="flex flex-col gap-4" [disabled]="descargando()">
+    <div class="flex flex-wrap gap-2">
+      <button type="button" class="rounded-lg bg-neutral-100 px-3 py-1.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-200" (click)="usarPeriodo('mes')">
+        Mes en curso
+      </button>
+      <button
+        type="button"
+        class="rounded-lg bg-neutral-100 px-3 py-1.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-200"
+        (click)="usarPeriodo('mes-anterior')"
+      >
+        Mes anterior
+      </button>
+      <button type="button" class="rounded-lg bg-neutral-100 px-3 py-1.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-200" (click)="usarPeriodo('anio')">
+        Año en curso
+      </button>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-filtro etiqueta="Desde">
+        <input type="date" class="control w-full" [value]="desde()" [max]="hasta() || null" (change)="desde.set($any($event.target).value)" />
+      </app-filtro>
+      <app-filtro etiqueta="Hasta">
+        <input type="date" class="control w-full" [value]="hasta()" [min]="desde() || null" (change)="hasta.set($any($event.target).value)" />
+      </app-filtro>
+    </div>
+
+    <p class="rounded-xl bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
+      Incluye los pacientes con atención prehospitalaria de los eventos no anulados, por fecha de reporte.
+      @if (otrosFiltros()) {
+        Se aplican también {{ otrosFiltros() === 1 ? 'el filtro' : 'los ' + otrosFiltros() + ' filtros' }} del listado.
+      }
+    </p>
+
+    @if (error()) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+    }
+  </fieldset>
+
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="descargando()" (click)="cerrar.emit()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="descargando()" (click)="descargar()">
+    <app-icon name="descargar" class="h-4 w-4" /> Descargar Excel
+  </app-button>
+</app-dialogo>

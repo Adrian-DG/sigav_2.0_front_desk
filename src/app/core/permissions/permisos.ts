@@ -17,6 +17,8 @@ export const Permisos = {
   EncuestasCalidad: 'calidad.encuestas',
   /** Datos clínicos de las atenciones prehospitalarias (ambulancia). */
   Prehospitalaria: 'prehospitalaria.ver',
+  /** Catálogo de centros de salud que reciben los traslados. */
+  GestionarHospitales: 'hospitales.gestionar',
 } as const;
 
 export type Permiso = (typeof Permisos)[keyof typeof Permisos];

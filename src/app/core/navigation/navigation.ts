@@ -80,6 +80,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permiso: Permisos.EncuestasCalidad,
   },
   {
+    label: 'Prehospitalaria',
+    path: '/prehospitalaria',
+    icon: 'prehospitalaria',
+    descripcion: 'Pacientes atendidos por las ambulancias y su reporte en Excel',
+    permiso: Permisos.Prehospitalaria,
+  },
+  {
+    label: 'Hospitales',
+    path: '/hospitales',
+    icon: 'hospital',
+    descripcion: 'Centros de salud que reciben a los pacientes trasladados',
+    permiso: Permisos.GestionarHospitales,
+  },
+  {
     label: 'Usuarios',
     path: '/usuarios',
     icon: 'usuarios',

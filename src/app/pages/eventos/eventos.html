@@ -199,4 +199,6 @@
 <app-evento-detalle [eventoId]="detalleId()" (cerrar)="detalleId.set(null)" />
 <app-nuevo-evento *hasPermission="permisoAsignar" [abierto]="nuevoEventoAbierto()" (cerrar)="nuevoEventoAbierto.set(false)"
   (asignado)="asignado($event)" />
+<app-solicitar-ambulancia [eventoId]="solicitandoAmbulancia()" (cerrar)="solicitandoAmbulancia.set(null)"
+  (solicitada)="ambulanciaSolicitada($event)" />
 <app-menu-contextual />

@@ -83,6 +83,18 @@ export const routes: Routes = [
         canActivate: [permissionGuard(Permisos.EncuestasCalidad)],
       },
       {
+        path: 'prehospitalaria',
+        title: 'Prehospitalaria · SiGAV',
+        loadComponent: () => import('./pages/prehospitalaria/prehospitalaria').then((m) => m.Prehospitalaria),
+        canActivate: [permissionGuard(Permisos.Prehospitalaria)],
+      },
+      {
+        path: 'hospitales',
+        title: 'Hospitales · SiGAV',
+        loadComponent: () => import('./pages/hospitales/hospitales').then((m) => m.Hospitales),
+        canActivate: [permissionGuard(Permisos.GestionarHospitales)],
+      },
+      {
         path: 'usuarios',
         title: 'Usuarios · SiGAV',
         loadComponent: () => import('./pages/usuarios/usuarios').then((m) => m.Usuarios),

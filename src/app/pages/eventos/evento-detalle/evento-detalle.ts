@@ -1,36 +1,56 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 
 import { environment } from '../../../../environments/environment';
+import { Permisos } from '../../../core/permissions/permisos';
+import { AuthService } from '../../../core/services/auth.service';
+import { AvisosService } from '../../../core/services/avisos.service';
 import { alCambiar } from '../../../core/services/tiempo-real.service';
 import { fechaHora, mensajeDeError } from '../../../core/utils/formato';
 import { Badge } from '../../../shared/components/badge/badge';
 import { Button } from '../../../shared/components/button/button';
 import { Dialogo, DialogoAcciones } from '../../../shared/components/dialogo/dialogo';
+import { Icon } from '../../../shared/components/icon/icon';
+import { AtencionDetalle } from '../../prehospitalaria/atencion-detalle/atencion-detalle';
+import { minutosRespuesta } from '../../prehospitalaria/prehospitalaria.model';
+import type { SolicitarApoyoResult } from '../asignacion.model';
 import {
   CANAL_REPORTE,
   CATEGORIA_EVENTO,
   ESTADO_EVENTO,
+  EstadoEvento,
   type EventoDetalle as Detalle,
   ROL_CIUDADANO,
   ROL_UNIDAD,
   SEXO,
   TIPO_EVIDENCIA,
 } from '../eventos.model';
+import { SolicitarAmbulancia } from '../solicitar-ambulancia/solicitar-ambulancia';
 import { EvidenciaImagen } from './evidencia-imagen';
 
 type Evidencia = Detalle['evidencias'][number];
+type Ciudadano = Detalle['ciudadanos'][number];
 
-/** Detalle de un evento (GET /eventos/{id}) en un diálogo; se abre cuando `eventoId` no es null. */
+/**
+ * Detalle de un evento (GET /eventos/{id}) en un diálogo; se abre cuando `eventoId` no es null. Con el
+ * permiso prehospitalaria.ver la API incluye la atención clínica de los pacientes de la ambulancia
+ * (`pacienteId` la resalta); con eventos.asignar, un evento sin completar permite solicitar una ambulancia.
+ */
 @Component({
   selector: 'app-evento-detalle',
   standalone: true,
-  imports: [Dialogo, DialogoAcciones, Badge, Button, EvidenciaImagen],
+  imports: [Dialogo, DialogoAcciones, Badge, Button, Icon, EvidenciaImagen, AtencionDetalle, SolicitarAmbulancia],
   templateUrl: './evento-detalle.html',
 })
 export class EventoDetalle {
   readonly eventoId = input<number | null>(null);
+  /** Persona del evento cuya atención prehospitalaria se resalta (al abrirlo desde Prehospitalaria). */
+  readonly pacienteId = input<number | null>(null);
   readonly cerrar = output();
+
+  private readonly auth = inject(AuthService);
+  private readonly avisos = inject(AvisosService);
+  protected readonly minutosRespuesta = minutosRespuesta;
 
   protected readonly ESTADO = ESTADO_EVENTO;
   protected readonly CATEGORIA = CATEGORIA_EVENTO;
@@ -54,6 +74,28 @@ export class EventoDetalle {
   constructor() {
     // El evento abierto se actualiza si la unidad lo inicia, agrega evidencias o lo completa
     alCambiar('eventos', () => this.evento.reload(), { id: () => this.eventoId() });
+  }
+
+  /** Pacientes con atención prehospitalaria (solo llegan con el permiso prehospitalaria.ver). */
+  protected readonly atendidos = computed<Ciudadano[]>(() => (this.detalle()?.ciudadanos ?? []).filter((c) => !!c.atencion));
+
+  // ------------------------------------------------ Solicitar ambulancia (eventos.asignar)
+
+  protected readonly puedeSolicitarAmbulancia = computed(() => {
+    const e = this.detalle();
+    return !!e && e.isActive && e.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos);
+  });
+  /** Evento para el que está abierto el diálogo de solicitud (null: cerrado). */
+  protected readonly solicitandoAmbulancia = signal<number | null>(null);
+
+  protected ambulanciaSolicitada(r: SolicitarApoyoResult): void {
+    this.solicitandoAmbulancia.set(null);
+    this.avisos.exito(
+      r.notificada
+        ? `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. Recibió la notificación.`
+        : `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. No tiene la app conectada: la verá al abrirla.`,
+    );
+    this.evento.reload();
   }
 
   /** Evidencia mostrada en grande (null: la cuadrícula de miniaturas). */
@@ -82,7 +124,7 @@ export class EventoDetalle {
     return `https://www.google.com/maps?q=${e.latitud},${e.longitud}`;
   }
 
-  protected nombre(c: Detalle['ciudadanos'][number]): string {
+  protected nombre(c: Ciudadano): string {
     return `${c.nombre ?? ''} ${c.apellido ?? ''}`.trim() || 'Persona no identificada';
   }
 

@@ -1,0 +1,202 @@
+<app-module-page
+  titulo="Prehospitalaria"
+  descripcion="Pacientes atendidos por las ambulancias: tipo de atención, traslado, diagnóstico y signos vitales."
+  icono="prehospitalaria"
+>
+  <app-button moduloAcciones variant="ghost" [bloque]="false" [loading]="atenciones.isLoading()" (click)="atenciones.reload()">
+    <app-icon name="actualizar" class="h-4 w-4" /> Actualizar
+  </app-button>
+  <app-button moduloAcciones [bloque]="false" (click)="reporteAbierto.set(true)">
+    <app-icon name="descargar" class="h-4 w-4" /> Exportar a Excel
+  </app-button>
+
+  <div moduloFiltros class="flex w-full flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="min-w-0 flex-1 basis-64">
+        <app-busqueda placeholder="Buscar paciente por cédula, nombre o apellido" [(valor)]="paciente" />
+      </div>
+      <button
+        type="button"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors"
+        [class]="
+          avanzadosAbiertos() || filtrosActivos().length
+            ? 'border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100'
+            : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+        "
+        aria-controls="filtros-avanzados"
+        [attr.aria-expanded]="avanzadosAbiertos()"
+        (click)="avanzadosAbiertos.set(!avanzadosAbiertos())"
+      >
+        <app-icon name="filtro" class="h-4 w-4" />
+        Filtros avanzados
+        @if (filtrosActivos().length) {
+          <span class="rounded-full bg-primary-500 px-1.5 text-xs leading-5 text-white" [attr.aria-label]="filtrosActivos().length + ' aplicados'">{{
+            filtrosActivos().length
+          }}</span>
+        }
+        <app-icon name="siguiente" class="h-4 w-4 transition-transform" [class]="avanzadosAbiertos() ? '-rotate-90' : 'rotate-90'" />
+      </button>
+      @if (hayFiltros()) {
+        <button type="button" class="min-h-10 rounded-xl px-3 text-sm font-bold text-primary-600 hover:bg-primary-50" (click)="limpiarFiltros()">
+          Limpiar
+        </button>
+      }
+    </div>
+
+    @if (avanzadosAbiertos()) {
+      <div id="filtros-avanzados" class="grid gap-3 border-t border-neutral-100 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+        <app-filtro etiqueta="Desde">
+          <input type="date" class="control w-full" [value]="desde()" [max]="hasta() || null" (change)="desde.set($any($event.target).value)" />
+        </app-filtro>
+        <app-filtro etiqueta="Hasta">
+          <input type="date" class="control w-full" [value]="hasta()" [min]="desde() || null" (change)="hasta.set($any($event.target).value)" />
+        </app-filtro>
+        <app-filtro etiqueta="Tipo de atención">
+          <select class="control w-full" (change)="tipo.set(numeroONulo($any($event.target).value))">
+            <option value="" [selected]="tipo() === null">Todos</option>
+            @for (t of tipos; track t.valor) {
+              <option [value]="t.valor" [selected]="tipo() === t.valor">{{ t.label }}</option>
+            }
+          </select>
+        </app-filtro>
+        <app-filtro etiqueta="Causa">
+          <select class="control w-full" (change)="causa.set(numeroONulo($any($event.target).value))">
+            <option value="" [selected]="causa() === null">Todas</option>
+            @for (c of causas; track c.valor) {
+              <option [value]="c.valor" [selected]="causa() === c.valor">{{ c.label }}</option>
+            }
+          </select>
+        </app-filtro>
+        <app-filtro etiqueta="Traslado">
+          <select class="control w-full" (change)="cambiarTraslado($any($event.target).value)">
+            <option value="" [selected]="trasladado() === null">Todos</option>
+            <option value="true" [selected]="trasladado() === true">Trasladados</option>
+            <option value="false" [selected]="trasladado() === false">No trasladados</option>
+          </select>
+        </app-filtro>
+        <app-filtro etiqueta="Centro de salud">
+          <app-selector [opciones]="hospitales()" [placeholder]="cargandoOpciones() ? 'Cargando…' : 'Todos'" [(valor)]="hospitalId" />
+        </app-filtro>
+        <app-filtro etiqueta="Unidad (ambulancia)" class="sm:col-span-2">
+          <app-selector [opciones]="unidades()" [placeholder]="cargandoOpciones() ? 'Cargando…' : 'Todas'" [(valor)]="unidadId" />
+        </app-filtro>
+      </div>
+    } @else if (filtrosActivos().length) {
+      <ul class="flex flex-wrap gap-2" aria-label="Filtros aplicados">
+        @for (f of filtrosActivos(); track f.etiqueta) {
+          <li class="inline-flex items-center gap-1 rounded-full bg-primary-50 py-1 pr-1 pl-3 text-xs text-primary-800 ring-1 ring-primary-100 ring-inset">
+            <span class="font-semibold">{{ f.etiqueta }}:</span>
+            <span class="max-w-48 truncate font-bold">{{ f.valor }}</span>
+            <button
+              type="button"
+              class="flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary-100"
+              [attr.aria-label]="'Quitar filtro ' + f.etiqueta"
+              (click)="f.quitar()"
+            >
+              <app-icon name="limpiar" class="h-3 w-3" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <div class="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
+    <app-estado-lista
+      [cargando]="atenciones.isLoading()"
+      [error]="error()"
+      [hayDatos]="!!resultado()?.items?.length"
+      tituloVacio="No hay atenciones"
+      [textoVacio]="
+        hayFiltros()
+          ? 'Ninguna atención coincide con los filtros aplicados.'
+          : 'Aún no hay pacientes atendidos por las ambulancias. Las atenciones se registran desde la app.'
+      "
+      (reintentar)="atenciones.reload()"
+    >
+      @if (resultado(); as r) {
+        <p class="border-b border-neutral-100 px-4 py-2 text-xs font-semibold text-neutral-500">
+          {{ r.totalCount }} {{ r.totalCount === 1 ? 'atención' : 'atenciones' }}
+        </p>
+        <div class="overflow-x-auto">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th>Paciente</th>
+                <th>Atención</th>
+                <th>Traslado</th>
+                <th>Ambulancia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (a of r.items; track a.ciudadanoId) {
+                <tr class="cursor-pointer" (click)="abierta.set({ eventoId: a.eventoId, ciudadanoId: a.ciudadanoId })">
+                  <!-- Paciente: nombre, cédula y datos básicos -->
+                  <td class="min-w-56">
+                    <p class="font-semibold" [class]="a.paciente ? 'text-neutral-900' : 'text-neutral-500'">{{ nombre(a) }}</p>
+                    <p class="text-xs text-neutral-500">
+                      <span class="font-mono">{{ a.identificacion ?? 'Sin identificación' }}</span>
+                      · {{ SEXO[a.sexo] }}{{ a.edad != null ? ' · ' + a.edad + ' años' : '' }}
+                    </p>
+                    <p class="text-xs text-neutral-500">{{ ROL[a.rol] }} · {{ a.municipio }}, {{ a.provincia }}</p>
+                  </td>
+
+                  <!-- Atención: evento, fecha, tipo, causa y diagnóstico -->
+                  <td class="min-w-64">
+                    <p class="text-xs text-neutral-500">
+                      <span class="font-bold text-neutral-900">#{{ a.eventoId }}</span> · {{ fechaHora(a.fechaHoraReporte) }}
+                    </p>
+                    <div class="mt-1 flex flex-wrap items-center gap-1">
+                      <app-badge tono="accent">{{ TIPO[a.tipoAtencion] }}</app-badge>
+                      <app-badge [tono]="CAUSA[a.causa].tono">{{ CAUSA[a.causa].label }}</app-badge>
+                      @if (a.estadoEvento !== 3) {
+                        <app-badge [tono]="ESTADO[a.estadoEvento].tono">{{ ESTADO[a.estadoEvento].label }}</app-badge>
+                      }
+                    </div>
+                    @if (a.diagnosticoPresuntivo) {
+                      <p class="mt-1 line-clamp-2 max-w-md text-xs text-neutral-700" [title]="a.diagnosticoPresuntivo">
+                        {{ a.diagnosticoPresuntivo }}
+                      </p>
+                    }
+                  </td>
+
+                  <!-- Traslado: centro de salud o motivo -->
+                  <td class="min-w-48">
+                    @if (a.fueTrasladado) {
+                      <p class="font-semibold text-neutral-900">{{ a.hospital ?? 'Centro no indicado' }}</p>
+                      <p class="text-xs text-neutral-500">Trasladado</p>
+                    } @else {
+                      <p class="text-neutral-700">{{ a.motivoNoTraslado !== null ? MOTIVO[a.motivoNoTraslado] : 'No trasladado' }}</p>
+                      <p class="text-xs text-neutral-500">No trasladado</p>
+                    }
+                  </td>
+
+                  <!-- Ambulancia, médico y tiempo de respuesta -->
+                  <td class="min-w-52">
+                    <p class="text-neutral-900">{{ a.ambulancia ?? '—' }}</p>
+                    @if (a.medico) {
+                      <p class="text-xs text-neutral-500">Médico: {{ a.medico }}</p>
+                    }
+                    @let min = minutosRespuesta(a.solicitadaUtc, a.llegadaUtc);
+                    @if (min !== null) {
+                      <p class="text-xs text-neutral-500">Llegó en {{ min }} min</p>
+                    } @else if (a.solicitadaUtc) {
+                      <p class="text-xs font-semibold text-warning-700">Solicitada, aún no llega</p>
+                    }
+                    <p class="text-xs text-neutral-400">
+                      {{ a.tomasSignosVitales }} {{ a.tomasSignosVitales === 1 ? 'toma' : 'tomas' }} de signos vitales
+                    </p>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <app-paginador [pagina]="pagina()" [tamano]="tamano" [total]="r.totalCount" (paginaChange)="pagina.set($event)" />
+      }
+    </app-estado-lista>
+  </div>
+</app-module-page>
+
+<app-evento-detalle [eventoId]="abierta()?.eventoId ?? null" [pacienteId]="abierta()?.ciudadanoId ?? null" (cerrar)="abierta.set(null)" />
+<app-reporte-atenciones [abierto]="reporteAbierto()" [filtros]="filtros()" (cerrar)="reporteAbierto.set(false)" />

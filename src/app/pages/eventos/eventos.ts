@@ -21,6 +21,9 @@ import { Selector } from '../../shared/components/selector/selector';
 import { HasPermissionDirective } from '../../shared/directives/has-permission.directive';
 import { EventoDetalle } from './evento-detalle/evento-detalle';
 import { NuevoEvento, type EventoAsignado } from './nuevo-evento/nuevo-evento';
+import { SolicitarAmbulancia } from './solicitar-ambulancia/solicitar-ambulancia';
+import type { SolicitarApoyoResult } from './asignacion.model';
+import { AuthService } from '../../core/services/auth.service';
 import {
   CATEGORIA_EVENTO,
   ESTADO_EVENTO,
@@ -65,6 +68,7 @@ type FiltroActivo = { etiqueta: string; valor: string; quitar: () => void };
     MenuContextual,
     EventoDetalle,
     NuevoEvento,
+    SolicitarAmbulancia,
     HasPermissionDirective,
   ],
   templateUrl: './eventos.html',
@@ -171,6 +175,10 @@ export class Eventos {
   protected readonly permisoAsignar = Permisos.AsignarEventos;
   protected readonly nuevoEventoAbierto = signal(false);
   private readonly avisos = inject(AvisosService);
+  private readonly auth = inject(AuthService);
+
+  /** Evento para el que se está solicitando una ambulancia de apoyo (null: diálogo cerrado). */
+  protected readonly solicitandoAmbulancia = signal<number | null>(null);
 
   private readonly menu = viewChild.required(MenuContextual);
 
@@ -202,6 +210,9 @@ export class Eventos {
       { label: 'Ver detalle', icono: 'detalle', accion: () => this.detalleId.set(item.id) },
       { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
+    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos)) {
+      opciones.push({ label: 'Solicitar ambulancia', icono: 'ambulancia', accion: () => this.solicitandoAmbulancia.set(item.id) });
+    }
     if (item.unidadId !== null && item.unidadId !== this.unidadId()) {
       const unidadId = item.unidadId;
       opciones.push({
@@ -270,6 +281,15 @@ export class Eventos {
         : `Evento No. ${evento.id} asignado a ${destino}. La unidad no tiene la app conectada: lo verá como pendiente al abrirla.`,
     );
     this.eventos.reload();
+  }
+
+  protected ambulanciaSolicitada(r: SolicitarApoyoResult): void {
+    this.solicitandoAmbulancia.set(null);
+    this.avisos.exito(
+      r.notificada
+        ? `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. Recibió la notificación.`
+        : `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. No tiene la app conectada: la verá al abrirla.`,
+    );
   }
 
   protected cambiarEstado(valor: string): void {

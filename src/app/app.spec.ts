@@ -39,10 +39,16 @@ describe('itemsVisibles', () => {
     ]);
   });
 
+  it('prehospitalaria y hospitales tienen cada uno su permiso', () => {
+    expect(itemsVisibles([Permisos.Prehospitalaria]).map((i) => i.path)).toEqual(['/', '/prehospitalaria']);
+    expect(itemsVisibles([Permisos.GestionarHospitales]).map((i) => i.path)).toEqual(['/', '/hospitales']);
+  });
+
   it('el mapa de unidades usa el permiso de Unidades', () => {
     expect(itemsVisibles([Permisos.UnidadesDenominacion]).map((i) => i.path)).toEqual([
       '/',
       '/unidades-denominacion',
+      '/zonas',
       '/unidades-mapa',
     ]);
   });

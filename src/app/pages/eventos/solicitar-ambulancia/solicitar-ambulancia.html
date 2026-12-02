@@ -1,0 +1,109 @@
+<app-dialogo
+  [abierto]="eventoId() !== null"
+  [titulo]="'Solicitar ambulancia · evento #' + (eventoId() ?? '')"
+  descripcion="La ambulancia queda como apoyo solicitado del evento y recibe el aviso en la app."
+  [ocupado]="enviando()"
+  (cerrar)="cerrar.emit()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-sm font-semibold text-neutral-600">Ambulancias con sesión en la app</p>
+      <app-button variant="ghost" [bloque]="false" [loading]="ambulancias.isLoading()" (click)="ambulancias.reload()">
+        <app-icon name="actualizar" class="h-4 w-4" /> Actualizar
+      </app-button>
+    </div>
+
+    @if (errorLista(); as e) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">
+        {{ e }}
+        <button type="button" class="font-bold underline" (click)="ambulancias.reload()">Reintentar</button>
+      </p>
+    } @else if (ambulancias.isLoading() && !lista().length) {
+      <p class="py-6 text-center text-sm text-neutral-500">Buscando ambulancias…</p>
+    } @else if (!lista().length) {
+      <p class="rounded-xl bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-600">
+        No hay ambulancias con sesión abierta en la app que puedan ir a este evento.
+      </p>
+    } @else {
+      <ul class="flex max-h-[45vh] flex-col gap-2 overflow-y-auto" role="radiogroup" aria-label="Ambulancia">
+        @for (u of lista(); track u.unidadId) {
+          <li>
+            <label
+              class="flex items-start gap-3 rounded-xl border px-3 py-2 text-sm"
+              [class]="
+                !u.disponible
+                  ? 'border-neutral-100 bg-neutral-50 text-neutral-400'
+                  : unidadId() === u.unidadId
+                    ? 'cursor-pointer border-primary-300 bg-primary-50'
+                    : 'cursor-pointer border-neutral-200 hover:border-primary-300'
+              "
+            >
+              <input
+                type="radio"
+                name="ambulancia"
+                class="mt-1 h-4 w-4 accent-primary-600"
+                [disabled]="!u.disponible || enviando()"
+                [checked]="unidadId() === u.unidadId"
+                (change)="elegir(u)"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold" [class.text-neutral-900]="u.disponible">{{ u.ficha }}</span>
+                  <app-badge [tono]="ESTADOS[u.estado].tono">{{ ESTADOS[u.estado].label }}</app-badge>
+                  @if (!u.disponible) {
+                    <app-badge tono="warning">Ocupada</app-badge>
+                  }
+                  @if (!u.conectadaNotificaciones) {
+                    <app-badge tono="neutral">Sin notificaciones</app-badge>
+                  }
+                </span>
+                <span class="block text-xs">{{ u.denominacion ?? 'Sin denominación' }}{{ u.tramo ? ' · ' + u.tramo : '' }}</span>
+              </span>
+            </label>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (elegida(); as u) {
+      @if (u.agentes.length > 1) {
+        <div class="flex flex-col gap-2" role="radiogroup" aria-label="Agente de la ambulancia">
+          <span class="text-sm font-semibold text-neutral-600">Personal que acude</span>
+          @for (a of u.agentes; track a.agenteId) {
+            <label
+              class="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm"
+              [class]="a.disponible ? 'cursor-pointer border-neutral-200 hover:border-primary-300' : 'border-neutral-100 bg-neutral-50 text-neutral-400'"
+            >
+              <input
+                type="radio"
+                name="agente-ambulancia"
+                class="h-4 w-4 accent-primary-600"
+                [disabled]="!a.disponible || enviando()"
+                [checked]="agenteId() === a.agenteId"
+                (change)="agenteId.set(a.agenteId)"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold" [class.text-neutral-900]="a.disponible">{{ describirAgente(a) }}</span>
+                <span class="block text-xs">{{ a.esComponente ? 'Componente' : 'Agente de la sesión' }} · {{ ocupacionAgente(a) }}</span>
+              </span>
+            </label>
+          }
+        </div>
+      }
+      @if (!u.conectadaNotificaciones) {
+        <p class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900" role="status">
+          La ambulancia no tiene la app conectada a las notificaciones ahora: verá la solicitud al abrir la app o actualizar su lista.
+        </p>
+      }
+    }
+
+    @if (error()) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="unidadId() === null" (click)="solicitar()">
+    <app-icon name="ambulancia" class="h-4 w-4" /> Solicitar ambulancia
+  </app-button>
+</app-dialogo>

@@ -30,7 +30,13 @@ export type UnidadDisponibilidad = {
   disponible: boolean;
   eventosActivos: number;
   agentes: AgenteDisponibilidad[];
+  /** El nivel de su denominación es de ambulancia (p. ej. la unidad alfa). */
+  esAmbulancia?: boolean;
+  tramoId?: number | null;
 };
+
+/** POST /eventos/{id}/apoyos: la ambulancia quedó como apoyo solicitado del evento. */
+export type SolicitarApoyoResult = { eventoId: number; unidadId: number; ficha: string; agenteId: number; notificada: boolean };
 
 /** POST /asignaciones/eventos */
 export type AsignarEventoRequest = {

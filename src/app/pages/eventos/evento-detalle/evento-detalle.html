@@ -86,6 +86,22 @@
               </div>
               <p class="text-neutral-600">{{ u.denominacion }} · {{ u.nivelDenominacion }}</p>
               <p class="text-neutral-600">Agente que atiende: {{ u.agente || '—' }}</p>
+              @if (u.fechaHoraSolicitado || u.fechaHoraLlegada) {
+                <p class="mt-1 text-xs text-neutral-500">
+                  @if (u.fechaHoraSolicitado) {
+                    Solicitada {{ fechaHora(u.fechaHoraSolicitado) }}
+                  }
+                  @if (u.fechaHoraLlegada) {
+                    {{ u.fechaHoraSolicitado ? '· llegó' : 'Llegó' }} {{ fechaHora(u.fechaHoraLlegada) }}
+                    @let min = minutosRespuesta(u.fechaHoraSolicitado ?? null, u.fechaHoraLlegada);
+                    @if (min !== null) {
+                      <span class="font-semibold text-neutral-700">({{ min }} min)</span>
+                    }
+                  } @else if (u.rol === 3) {
+                    · aún no llega
+                  }
+                </p>
+              }
             </li>
           }
         </ul>
@@ -138,6 +154,31 @@
           <p class="text-sm text-neutral-500">No se registraron ciudadanos.</p>
         }
       </section>
+
+      @if (atendidos().length) {
+        <section>
+          <h3 class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">
+            <app-icon name="prehospitalaria" class="h-4 w-4" /> Atención prehospitalaria
+          </h3>
+          <div class="flex flex-col gap-3">
+            @for (c of atendidos(); track c.id) {
+              <article
+                class="rounded-xl border p-4"
+                [class]="c.id === pacienteId() ? 'border-primary-300 ring-2 ring-primary-100' : 'border-neutral-100'"
+                [attr.aria-label]="'Atención de ' + nombre(c)"
+              >
+                <header class="mb-3">
+                  <p class="font-bold text-neutral-900">{{ nombre(c) }}</p>
+                  <p class="text-xs text-neutral-500">
+                    {{ ROL_CIUDADANO[c.rol] }} · {{ c.identificacion ?? 'Sin identificación' }}{{ c.edad != null ? ' · ' + c.edad + ' años' : '' }}
+                  </p>
+                </header>
+                <app-atencion-detalle [atencion]="c.atencion!" />
+              </article>
+            }
+          </div>
+        </section>
+      }
 
       <section>
         <h3 class="mb-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">Vehículos</h3>
@@ -209,5 +250,16 @@
     </div>
   }
 
+  @if (puedeSolicitarAmbulancia()) {
+    <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="solicitandoAmbulancia.set(eventoId())">
+      <app-icon name="ambulancia" class="h-4 w-4" /> Solicitar ambulancia
+    </app-button>
+  }
   <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="cerrar.emit()">Cerrar</app-button>
 </app-dialogo>
+
+<app-solicitar-ambulancia
+  [eventoId]="solicitandoAmbulancia()"
+  (cerrar)="solicitandoAmbulancia.set(null)"
+  (solicitada)="ambulanciaSolicitada($event)"
+/>

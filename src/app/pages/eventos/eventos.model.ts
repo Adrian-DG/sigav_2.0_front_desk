@@ -1,4 +1,5 @@
 import type { TonoBadge } from '../../shared/components/badge/badge';
+import type { AtencionPrehospitalaria } from '../prehospitalaria/prehospitalaria.model';
 
 /** Domain/Enums EstadoEventoEnum. */
 export const EstadoEvento = { Pendiente: 1, EnCurso: 2, Completado: 3 } as const;
@@ -117,6 +118,10 @@ export type EventoDetalle = {
     rol: number;
     agenteId: number;
     agente: string;
+    /** Apoyo solicitado (p. ej. una ambulancia): cuándo se pidió. */
+    fechaHoraSolicitado?: string | null;
+    /** Apoyo: cuándo llegó (la llegada de la principal es la del evento). */
+    fechaHoraLlegada?: string | null;
   }[];
   vehiculos: {
     id: number;
@@ -143,6 +148,8 @@ export type EventoDetalle = {
     vehiculoId: number | null;
     /** Tipos atendidos a la persona (ids de `tipos`); vacío = comparte los de su vehículo. */
     tipoEventoIds: number[];
+    /** Atención prehospitalaria; null si no la hubo o si la sesión no tiene el permiso prehospitalaria.ver. */
+    atencion?: AtencionPrehospitalaria | null;
   }[];
   /** El archivo: GET /eventos/{id}/evidencias/{evidenciaId}/archivo. */
   evidencias: {
@@ -156,3 +163,6 @@ export type EventoDetalle = {
   }[];
   createdAt: string;
 };
+
+/** RolUnidadEventoEnum.ApoyoSolicitado. */
+export const ROL_APOYO_SOLICITADO = 3;

@@ -1,0 +1,42 @@
+<app-dialogo
+  [abierto]="hospital() !== null"
+  [titulo]="esNuevo() ? 'Nuevo hospital' : 'Editar hospital'"
+  descripcion="Centro de salud que recibe a los pacientes trasladados por las ambulancias."
+  [sucio]="sucio()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
+>
+  <form class="flex flex-col gap-4" novalidate (submit)="$event.preventDefault(); guardar()">
+    <fieldset class="flex flex-col gap-4" [disabled]="guardando()">
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-semibold text-neutral-600">Nombre</span>
+        <input
+          class="control"
+          autocomplete="off"
+          placeholder="Hospital Dr. Darío Contreras…"
+          [attr.maxlength]="nombreMax"
+          [class.border-danger-500]="error()"
+          [value]="nombre()"
+          (input)="cambiarNombre($any($event.target).value)"
+        />
+        @if (error(); as e) {
+          <span class="text-xs font-medium text-danger-600">{{ e }}</span>
+        }
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-semibold text-neutral-600">Provincia <span class="font-normal text-neutral-400">(opcional)</span></span>
+        <app-selector [opciones]="provincias()" placeholder="Sin provincia" [deshabilitado]="guardando()" [(valor)]="provinciaId" />
+      </label>
+    </fieldset>
+
+    @if (errorGeneral()) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">{{ errorGeneral() }}</p>
+    }
+  </form>
+
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="guardando()" (click)="cancelar()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="guardando()" (click)="guardar()">
+    {{ esNuevo() ? 'Registrar hospital' : 'Guardar cambios' }}
+  </app-button>
+</app-dialogo>
