@@ -38,6 +38,15 @@ export type UnidadDisponibilidad = {
 /** POST /eventos/{id}/apoyos: la ambulancia quedó como apoyo solicitado del evento. */
 export type SolicitarApoyoResult = { eventoId: number; unidadId: number; ficha: string; agenteId: number; notificada: boolean };
 
+/** Aviso tras designar ambulancias a un evento (al menos una). */
+export function textoAmbulanciasDesignadas(rs: SolicitarApoyoResult[]): string {
+  const fichas = rs.map((r) => r.ficha).join(', ');
+  const sinApp = rs.filter((r) => !r.notificada).map((r) => r.ficha);
+  const base = `${rs.length === 1 ? 'Ambulancia' : 'Ambulancias'} ${fichas} ${rs.length === 1 ? 'designada' : 'designadas'} al evento No. ${rs[0]?.eventoId}.`;
+  if (!sinApp.length) return `${base} ${rs.length === 1 ? 'Recibió' : 'Recibieron'} la notificación.`;
+  return `${base} ${sinApp.join(', ')} no ${sinApp.length === 1 ? 'tiene' : 'tienen'} la app conectada: lo ${sinApp.length === 1 ? 'verá' : 'verán'} al abrirla.`;
+}
+
 /** POST /asignaciones/eventos */
 export type AsignarEventoRequest = {
   latitud: number;

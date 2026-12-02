@@ -13,7 +13,7 @@ import { Dialogo, DialogoAcciones } from '../../../shared/components/dialogo/dia
 import { Icon } from '../../../shared/components/icon/icon';
 import { AtencionDetalle } from '../../prehospitalaria/atencion-detalle/atencion-detalle';
 import { minutosRespuesta } from '../../prehospitalaria/prehospitalaria.model';
-import type { SolicitarApoyoResult } from '../asignacion.model';
+import { textoAmbulanciasDesignadas, type SolicitarApoyoResult } from '../asignacion.model';
 import {
   CANAL_REPORTE,
   CATEGORIA_EVENTO,
@@ -87,14 +87,14 @@ export class EventoDetalle {
   });
   /** Evento para el que está abierto el diálogo de solicitud (null: cerrado). */
   protected readonly solicitandoAmbulancia = signal<number | null>(null);
+  /** Pedido de la unidad en campo aún sin atender (se muestra al designar). */
+  protected readonly solicitudPendiente = computed(
+    () => this.detalle()?.solicitudesAmbulancia?.find((s) => !s.atendidaUtc) ?? null,
+  );
 
-  protected ambulanciaSolicitada(r: SolicitarApoyoResult): void {
+  protected ambulanciaSolicitada(rs: SolicitarApoyoResult[]): void {
     this.solicitandoAmbulancia.set(null);
-    this.avisos.exito(
-      r.notificada
-        ? `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. Recibió la notificación.`
-        : `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. No tiene la app conectada: la verá al abrirla.`,
-    );
+    this.avisos.exito(textoAmbulanciasDesignadas(rs));
     this.evento.reload();
   }
 

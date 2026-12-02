@@ -22,7 +22,7 @@ import { HasPermissionDirective } from '../../shared/directives/has-permission.d
 import { EventoDetalle } from './evento-detalle/evento-detalle';
 import { NuevoEvento, type EventoAsignado } from './nuevo-evento/nuevo-evento';
 import { SolicitarAmbulancia } from './solicitar-ambulancia/solicitar-ambulancia';
-import type { SolicitarApoyoResult } from './asignacion.model';
+import { textoAmbulanciasDesignadas, type SolicitarApoyoResult } from './asignacion.model';
 import { AuthService } from '../../core/services/auth.service';
 import {
   CATEGORIA_EVENTO,
@@ -211,7 +211,7 @@ export class Eventos {
       { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
     if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos)) {
-      opciones.push({ label: 'Solicitar ambulancia', icono: 'ambulancia', accion: () => this.solicitandoAmbulancia.set(item.id) });
+      opciones.push({ label: 'Designar ambulancia', icono: 'ambulancia', accion: () => this.solicitandoAmbulancia.set(item.id) });
     }
     if (item.unidadId !== null && item.unidadId !== this.unidadId()) {
       const unidadId = item.unidadId;
@@ -283,13 +283,9 @@ export class Eventos {
     this.eventos.reload();
   }
 
-  protected ambulanciaSolicitada(r: SolicitarApoyoResult): void {
+  protected ambulanciaSolicitada(rs: SolicitarApoyoResult[]): void {
     this.solicitandoAmbulancia.set(null);
-    this.avisos.exito(
-      r.notificada
-        ? `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. Recibió la notificación.`
-        : `Ambulancia ${r.ficha} solicitada para el evento No. ${r.eventoId}. No tiene la app conectada: la verá al abrirla.`,
-    );
+    this.avisos.exito(textoAmbulanciasDesignadas(rs));
   }
 
   protected cambiarEstado(valor: string): void {

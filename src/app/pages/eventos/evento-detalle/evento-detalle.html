@@ -100,12 +100,52 @@
                   } @else if (u.rol === 3) {
                     · aún no llega
                   }
+                  @if (u.fechaHoraRetirada) {
+                    · se retiró {{ fechaHora(u.fechaHoraRetirada) }}
+                  }
                 </p>
               }
             </li>
           }
         </ul>
       </section>
+
+      @if (e.solicitudesAmbulancia?.length) {
+        <section>
+          <h3 class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">
+            <app-icon name="ambulancia" class="h-4 w-4" /> Pedidos de ambulancia
+          </h3>
+          <ul class="flex flex-col gap-2">
+            @for (s of e.solicitudesAmbulancia; track s.id) {
+              <li
+                class="rounded-xl border px-4 py-3 text-sm"
+                [class]="s.atendidaUtc ? 'border-neutral-100' : 'border-warning-200 bg-warning-50'"
+              >
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-neutral-900">{{ s.ficha }}</span>
+                  <app-badge [tono]="s.atendidaUtc ? 'secondary' : 'warning'">{{ s.atendidaUtc ? 'Atendido' : 'Pendiente' }}</app-badge>
+                  @if (s.cantidadPacientes) {
+                    <span class="text-neutral-600">{{ s.cantidadPacientes }} {{ s.cantidadPacientes === 1 ? 'paciente' : 'pacientes' }}</span>
+                  }
+                </div>
+                <p class="text-neutral-600">Pidió: {{ s.agente || '—' }} · {{ fechaHora(s.solicitadaUtc) }}</p>
+                @if (s.comentario) {
+                  <p class="mt-1 whitespace-pre-line text-neutral-800">{{ s.comentario }}</p>
+                }
+                @if (s.atendidaUtc) {
+                  <p class="mt-1 text-xs text-neutral-500">
+                    Ambulancia designada {{ fechaHora(s.atendidaUtc) }}
+                    @let min = minutosRespuesta(s.solicitadaUtc, s.atendidaUtc);
+                    @if (min !== null) {
+                      <span class="font-semibold text-neutral-700">({{ min }} min)</span>
+                    }
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
       <section>
         <h3 class="mb-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">Ciudadanos</h3>
@@ -252,7 +292,7 @@
 
   @if (puedeSolicitarAmbulancia()) {
     <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="solicitandoAmbulancia.set(eventoId())">
-      <app-icon name="ambulancia" class="h-4 w-4" /> Solicitar ambulancia
+      <app-icon name="ambulancia" class="h-4 w-4" /> Designar ambulancia
     </app-button>
   }
   <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="cerrar.emit()">Cerrar</app-button>
@@ -260,6 +300,7 @@
 
 <app-solicitar-ambulancia
   [eventoId]="solicitandoAmbulancia()"
+  [solicitud]="solicitudPendiente()"
   (cerrar)="solicitandoAmbulancia.set(null)"
   (solicitada)="ambulanciaSolicitada($event)"
 />

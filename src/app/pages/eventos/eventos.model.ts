@@ -122,6 +122,8 @@ export type EventoDetalle = {
     fechaHoraSolicitado?: string | null;
     /** Apoyo: cuándo llegó (la llegada de la principal es la del evento). */
     fechaHoraLlegada?: string | null;
+    /** Cuándo el apoyo terminó su parte y se retiró (queda libre). */
+    fechaHoraRetirada?: string | null;
   }[];
   vehiculos: {
     id: number;
@@ -162,6 +164,40 @@ export type EventoDetalle = {
     registrada: string;
   }[];
   createdAt: string;
+  /** Pedidos de ambulancia de la unidad en campo a la central. */
+  solicitudesAmbulancia?: SolicitudAmbulancia[] | null;
+};
+
+/** Mirrors SolicitudesAmbulancia.cs SolicitudAmbulanciaViewModel. atendidaUtc null = pendiente. */
+export type SolicitudAmbulancia = {
+  id: number;
+  solicitadaUtc: string;
+  unidadId: number;
+  ficha: string;
+  agenteId: number;
+  agente: string;
+  cantidadPacientes: number | null;
+  comentario: string | null;
+  atendidaUtc: string | null;
+};
+
+/** GET /eventos/solicitudes-ambulancia (SolicitudAmbulanciaPendienteViewModel). */
+export type SolicitudAmbulanciaPendiente = {
+  id: number;
+  eventoId: number;
+  solicitadaUtc: string;
+  unidadId: number;
+  ficha: string;
+  agente: string;
+  cantidadPacientes: number | null;
+  comentario: string | null;
+  direccion: string | null;
+  municipio: string;
+  provincia: string;
+  tramo: string | null;
+  latitud: number;
+  longitud: number;
+  tipos: string[];
 };
 
 /** RolUnidadEventoEnum.ApoyoSolicitado. */

@@ -1,11 +1,26 @@
 <app-dialogo
   [abierto]="eventoId() !== null"
-  [titulo]="'Solicitar ambulancia · evento #' + (eventoId() ?? '')"
-  descripcion="La ambulancia queda como apoyo solicitado del evento y recibe el aviso en la app."
+  [titulo]="'Designar ambulancias · evento #' + (eventoId() ?? '')"
+  descripcion="Cada ambulancia queda como apoyo solicitado del evento y recibe el aviso en la app con la ubicación."
   [ocupado]="enviando()"
-  (cerrar)="cerrar.emit()"
+  (cerrar)="cancelar()"
 >
   <div class="flex flex-col gap-4">
+    @if (solicitud(); as s) {
+      <div class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
+        <p class="font-bold">
+          {{ s.ficha }} pidió ambulancia
+          @if (s.cantidadPacientes) {
+            · {{ s.cantidadPacientes }} {{ s.cantidadPacientes === 1 ? 'paciente' : 'pacientes' }}
+          }
+        </p>
+        @if (s.comentario) {
+          <p class="mt-1 whitespace-pre-line">{{ s.comentario }}</p>
+        }
+        <p class="mt-1 text-xs">{{ s.agente }}</p>
+      </div>
+    }
+
     <div class="flex items-center justify-between gap-2">
       <p class="text-sm font-semibold text-neutral-600">Ambulancias con sesión en la app</p>
       <app-button variant="ghost" [bloque]="false" [loading]="ambulancias.isLoading()" (click)="ambulancias.reload()">
@@ -25,26 +40,25 @@
         No hay ambulancias con sesión abierta en la app que puedan ir a este evento.
       </p>
     } @else {
-      <ul class="flex max-h-[45vh] flex-col gap-2 overflow-y-auto" role="radiogroup" aria-label="Ambulancia">
+      <ul class="flex max-h-[45vh] flex-col gap-2 overflow-y-auto" aria-label="Ambulancias">
         @for (u of lista(); track u.unidadId) {
-          <li>
-            <label
-              class="flex items-start gap-3 rounded-xl border px-3 py-2 text-sm"
-              [class]="
-                !u.disponible
-                  ? 'border-neutral-100 bg-neutral-50 text-neutral-400'
-                  : unidadId() === u.unidadId
-                    ? 'cursor-pointer border-primary-300 bg-primary-50'
-                    : 'cursor-pointer border-neutral-200 hover:border-primary-300'
-              "
-            >
+          <li
+            class="rounded-xl border px-3 py-2 text-sm"
+            [class]="
+              !u.disponible
+                ? 'border-neutral-100 bg-neutral-50 text-neutral-400'
+                : marcada(u)
+                  ? 'border-primary-300 bg-primary-50'
+                  : 'border-neutral-200 hover:border-primary-300'
+            "
+          >
+            <label class="flex items-start gap-3" [class.cursor-pointer]="u.disponible">
               <input
-                type="radio"
-                name="ambulancia"
-                class="mt-1 h-4 w-4 accent-primary-600"
+                type="checkbox"
+                class="mt-1 h-4 w-4 rounded accent-primary-600"
                 [disabled]="!u.disponible || enviando()"
-                [checked]="unidadId() === u.unidadId"
-                (change)="elegir(u)"
+                [checked]="marcada(u)"
+                (change)="alternar(u)"
               />
               <span class="min-w-0 flex-1">
                 <span class="flex flex-wrap items-center gap-2">
@@ -60,41 +74,39 @@
                 <span class="block text-xs">{{ u.denominacion ?? 'Sin denominación' }}{{ u.tramo ? ' · ' + u.tramo : '' }}</span>
               </span>
             </label>
+
+            @if (marcada(u) && u.agentes.length > 1) {
+              <div class="mt-2 flex flex-col gap-1.5 pl-7" role="radiogroup" [attr.aria-label]="'Personal de ' + u.ficha">
+                @for (a of u.agentes; track a.agenteId) {
+                  <label class="flex items-center gap-2 text-xs" [class]="a.disponible ? 'cursor-pointer text-neutral-800' : 'text-neutral-400'">
+                    <input
+                      type="radio"
+                      class="h-3.5 w-3.5 accent-primary-600"
+                      [name]="'agente-' + u.unidadId"
+                      [disabled]="!a.disponible || enviando()"
+                      [checked]="agenteDe(u) === a.agenteId"
+                      (change)="elegirAgente(u, a.agenteId)"
+                    />
+                    <span class="font-semibold">{{ describirAgente(a) }}</span>
+                    <span>· {{ a.esComponente ? 'Componente' : 'Agente de la sesión' }} · {{ ocupacionAgente(a) }}</span>
+                  </label>
+                }
+              </div>
+            }
           </li>
         }
       </ul>
     }
 
-    @if (elegida(); as u) {
-      @if (u.agentes.length > 1) {
-        <div class="flex flex-col gap-2" role="radiogroup" aria-label="Agente de la ambulancia">
-          <span class="text-sm font-semibold text-neutral-600">Personal que acude</span>
-          @for (a of u.agentes; track a.agenteId) {
-            <label
-              class="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm"
-              [class]="a.disponible ? 'cursor-pointer border-neutral-200 hover:border-primary-300' : 'border-neutral-100 bg-neutral-50 text-neutral-400'"
-            >
-              <input
-                type="radio"
-                name="agente-ambulancia"
-                class="h-4 w-4 accent-primary-600"
-                [disabled]="!a.disponible || enviando()"
-                [checked]="agenteId() === a.agenteId"
-                (change)="agenteId.set(a.agenteId)"
-              />
-              <span class="min-w-0 flex-1">
-                <span class="block font-semibold" [class.text-neutral-900]="a.disponible">{{ describirAgente(a) }}</span>
-                <span class="block text-xs">{{ a.esComponente ? 'Componente' : 'Agente de la sesión' }} · {{ ocupacionAgente(a) }}</span>
-              </span>
-            </label>
-          }
-        </div>
-      }
-      @if (!u.conectadaNotificaciones) {
-        <p class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900" role="status">
-          La ambulancia no tiene la app conectada a las notificaciones ahora: verá la solicitud al abrir la app o actualizar su lista.
-        </p>
-      }
+    @if (elegidas().length) {
+      <p class="text-sm text-neutral-600" role="status">
+        {{ elegidas().length === 1 ? 'Se designará' : 'Se designarán' }}
+        <span class="font-bold text-neutral-900">{{ elegidas().length }}</span>
+        {{ elegidas().length === 1 ? 'ambulancia' : 'ambulancias' }}.
+        @if (elegidas().some(sinNotificaciones)) {
+          Alguna no tiene la app conectada ahora: verá la solicitud al abrir la app o actualizar su lista.
+        }
+      </p>
     }
 
     @if (error()) {
@@ -102,8 +114,8 @@
     }
   </div>
 
-  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</app-button>
-  <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="unidadId() === null" (click)="solicitar()">
-    <app-icon name="ambulancia" class="h-4 w-4" /> Solicitar ambulancia
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cancelar()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="!elegidas().length" (click)="solicitar()">
+    <app-icon name="ambulancia" class="h-4 w-4" /> Designar
   </app-button>
 </app-dialogo>
