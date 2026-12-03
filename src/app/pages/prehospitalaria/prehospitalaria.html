@@ -19,6 +19,26 @@
         type="button"
         class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors"
         [class]="
+          soloSolicitandoApoyo()
+            ? 'border-warning-300 bg-warning-50 text-warning-800 hover:bg-warning-100'
+            : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+        "
+        [attr.aria-pressed]="soloSolicitandoApoyo()"
+        aria-controls="eventos-ambulancia"
+        (click)="alternarSolicitandoApoyo()"
+      >
+        <app-icon name="ambulancia" class="h-4 w-4" />
+        Solicitando apoyo
+        @if (totalSolicitandoApoyo()) {
+          <span class="rounded-full bg-warning-500 px-1.5 text-xs leading-5 text-white" [attr.aria-label]="totalSolicitandoApoyo() + ' pendientes'">{{
+            totalSolicitandoApoyo()
+          }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors"
+        [class]="
           avanzadosAbiertos() || filtrosActivos().length
             ? 'border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100'
             : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
@@ -101,7 +121,12 @@
     }
   </div>
 
-  <app-eventos-ambulancia class="mb-4 block" (abrir)="abierta.set({ eventoId: $event, ciudadanoId: null })" />
+  <app-eventos-ambulancia
+    id="eventos-ambulancia"
+    class="mb-4 block"
+    [(filtro)]="filtroEventos"
+    (asignada)="pendientesApoyo.reload()"
+    (abrir)="abierta.set({ eventoId: $event, ciudadanoId: null })" />
 
   <div class="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
     <app-estado-lista

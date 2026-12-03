@@ -113,19 +113,20 @@
         </ul>
       </section>
 
-      @if (e.solicitudesAmbulancia?.length) {
+      @if (e.solicitudesApoyo?.length) {
         <section>
           <h3 class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">
-            <app-icon name="ambulancia" class="h-4 w-4" /> Pedidos de ambulancia
+            <app-icon name="asignar" class="h-4 w-4" /> Pedidos de apoyo
           </h3>
           <ul class="flex flex-col gap-2">
-            @for (s of e.solicitudesAmbulancia; track s.id) {
+            @for (s of e.solicitudesApoyo; track s.id) {
               <li
                 class="rounded-xl border px-4 py-3 text-sm"
                 [class]="s.atendidaUtc ? 'border-neutral-100' : 'border-warning-200 bg-warning-50'"
               >
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-bold text-neutral-900">{{ s.ficha }}</span>
+                  <app-icon [name]="TIPO_APOYO[s.tipo].icono" class="h-4 w-4 text-neutral-500" />
+                  <span class="font-bold text-neutral-900">{{ s.ficha }} · {{ TIPO_APOYO[s.tipo].label }}</span>
                   <app-badge [tono]="s.atendidaUtc ? 'secondary' : 'warning'">{{ s.atendidaUtc ? 'Atendido' : 'Pendiente' }}</app-badge>
                   @if (s.cantidadPacientes) {
                     <span class="text-neutral-600">{{ s.cantidadPacientes }} {{ s.cantidadPacientes === 1 ? 'paciente' : 'pacientes' }}</span>
@@ -137,7 +138,7 @@
                 }
                 @if (s.atendidaUtc) {
                   <p class="mt-1 text-xs text-neutral-500">
-                    Ambulancia designada {{ fechaHora(s.atendidaUtc) }}
+                    {{ s.tipo === 2 ? 'Grúa designada' : 'Ambulancia designada' }} {{ fechaHora(s.atendidaUtc) }}
                     @let min = minutosRespuesta(s.solicitadaUtc, s.atendidaUtc);
                     @if (min !== null) {
                       <span class="font-semibold text-neutral-700">({{ min }} min)</span>
@@ -293,17 +294,18 @@
     </div>
   }
 
-  @if (puedeSolicitarAmbulancia()) {
-    <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="solicitandoAmbulancia.set(eventoId())">
-      <app-icon name="ambulancia" class="h-4 w-4" /> Designar ambulancia
+  @for (t of tiposDesignables(); track t) {
+    <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="designando.set(t)">
+      <app-icon [name]="TIPO_APOYO[t].icono" class="h-4 w-4" /> Designar {{ TIPO_APOYO[t].label }}
     </app-button>
   }
   <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="cerrar.emit()">Cerrar</app-button>
 </app-dialogo>
 
-<app-solicitar-ambulancia
-  [eventoId]="solicitandoAmbulancia()"
-  [solicitud]="solicitudPendiente()"
-  (cerrar)="solicitandoAmbulancia.set(null)"
-  (solicitada)="ambulanciaSolicitada($event)"
+<app-designar-apoyo
+  [eventoId]="designando() !== null ? eventoId() : null"
+  [tipo]="designando()"
+  [solicitud]="solicitudADesignar()"
+  (cerrar)="designando.set(null)"
+  (designada)="apoyoDesignado($event)"
 />

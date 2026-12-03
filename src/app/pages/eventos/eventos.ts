@@ -21,8 +21,8 @@ import { Selector } from '../../shared/components/selector/selector';
 import { HasPermissionDirective } from '../../shared/directives/has-permission.directive';
 import { EventoDetalle } from './evento-detalle/evento-detalle';
 import { NuevoEvento, type EventoAsignado } from './nuevo-evento/nuevo-evento';
-import { SolicitarAmbulancia } from './solicitar-ambulancia/solicitar-ambulancia';
-import { textoAmbulanciasDesignadas, type SolicitarApoyoResult } from './asignacion.model';
+import { DesignarApoyo } from './designar-apoyo/designar-apoyo';
+import { textoApoyoDesignado, type DesignarApoyoResult } from './asignacion.model';
 import { AuthService } from '../../core/services/auth.service';
 import {
   CATEGORIA_EVENTO,
@@ -31,6 +31,8 @@ import {
   type EventoListItem,
   type FiltrosEventos,
   type OpcionFiltro,
+  TIPO_APOYO,
+  TipoApoyo,
 } from './eventos.model';
 
 const TAMANO_PAGINA = 20;
@@ -68,7 +70,7 @@ type FiltroActivo = { etiqueta: string; valor: string; quitar: () => void };
     MenuContextual,
     EventoDetalle,
     NuevoEvento,
-    SolicitarAmbulancia,
+    DesignarApoyo,
     HasPermissionDirective,
   ],
   templateUrl: './eventos.html',
@@ -93,6 +95,8 @@ export class Eventos {
   protected readonly denominacionId = signal(idDeUrl(this.url.get('denominacionId')));
   protected readonly tramoId = signal(idDeUrl(this.url.get('tramoId')));
   protected readonly ciudadano = signal(this.url.get('ciudadano')?.trim() ?? '');
+  /** Botón «Solicitando apoyo»: solo los eventos sin completar con un pedido de ambulancia o grúa sin designar. */
+  protected readonly soloSolicitandoApoyo = signal(this.url.get('apoyo') === '1');
 
   // Vuelve a la primera página cada vez que cambia un filtro
   protected readonly pagina = linkedSignal<unknown[], number>({
@@ -105,12 +109,15 @@ export class Eventos {
       this.denominacionId(),
       this.tramoId(),
       this.ciudadano(),
+      this.soloSolicitandoApoyo(),
     ],
     // Al entrar, la de la URL; después, cada cambio de filtro vuelve a la 1
     computation: (_filtros, previo) => (previo ? 1 : (idDeUrl(this.url.get('pagina')) ?? 1)),
   });
 
-  protected readonly hayFiltros = computed(() => this.filtrosActivos().length > 0 || !!this.ciudadano());
+  protected readonly hayFiltros = computed(
+    () => this.filtrosActivos().length > 0 || !!this.ciudadano() || this.soloSolicitandoApoyo(),
+  );
 
   protected readonly eventos = httpResource<PagedResult<EventoListItem>>(() => {
     const params: Record<string, string | number> = { page: this.pagina(), size: TAMANO_PAGINA };
@@ -122,6 +129,7 @@ export class Eventos {
     if (this.denominacionId() !== null) params['denominacionId'] = this.denominacionId()!;
     if (this.tramoId() !== null) params['tramoId'] = this.tramoId()!;
     if (this.ciudadano()) params['ciudadano'] = this.ciudadano();
+    if (this.soloSolicitandoApoyo()) params['solicitandoApoyo'] = 'true';
     return { url: `${environment.apiUrl}/eventos`, params };
   });
 
@@ -131,6 +139,14 @@ export class Eventos {
     computation: (nuevo, previo) => nuevo ?? previo?.value,
   });
   protected readonly error = computed(() => mensajeDeError(this.eventos.error()));
+
+  /** Cuántos eventos esperan que se designe su apoyo (número del botón «Solicitando apoyo»). */
+  private readonly pendientesApoyo = httpResource<PagedResult<EventoListItem>>(() => ({
+    url: `${environment.apiUrl}/eventos`,
+    params: { page: 1, size: 1, solicitandoApoyo: true },
+  }));
+  protected readonly totalSolicitandoApoyo = computed(() => (this.pendientesApoyo.hasValue() ? this.pendientesApoyo.value().totalCount : 0));
+  protected readonly TIPO_APOYO = TIPO_APOYO;
 
   protected readonly filtros = httpResource<FiltrosEventos>(() => `${environment.apiUrl}/eventos/filtros`);
   protected readonly opciones = computed<FiltrosEventos>(() =>
@@ -177,14 +193,18 @@ export class Eventos {
   private readonly avisos = inject(AvisosService);
   private readonly auth = inject(AuthService);
 
-  /** Evento para el que se está solicitando una ambulancia de apoyo (null: diálogo cerrado). */
-  protected readonly solicitandoAmbulancia = signal<number | null>(null);
+  /** Evento y tipo de apoyo que se está designando (null: diálogo cerrado). */
+  protected readonly designando = signal<{ eventoId: number; tipo: TipoApoyo } | null>(null);
 
   private readonly menu = viewChild.required(MenuContextual);
 
   constructor() {
     // Eventos nuevos o que cambian de estado aparecen sin recargar (se mantiene la página y los filtros)
-    alCambiar('eventos', () => this.eventos.reload());
+    alCambiar('eventos', () => {
+      this.eventos.reload();
+      this.pendientesApoyo.reload();
+    });
+    alCambiar('solicitudes-apoyo', () => this.pendientesApoyo.reload());
 
     // Estado de la página → URL (sin apilar historial: "Atrás" sale de Eventos, no deshace filtros)
     effect(() => {
@@ -197,6 +217,7 @@ export class Eventos {
         denominacionId: this.denominacionId(),
         tramoId: this.tramoId(),
         ciudadano: this.ciudadano() || null,
+        apoyo: this.soloSolicitandoApoyo() ? 1 : null,
         pagina: this.pagina() > 1 ? this.pagina() : null,
         evento: this.detalleId(),
       };
@@ -211,7 +232,10 @@ export class Eventos {
       { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
     if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.DesignarAmbulancias)) {
-      opciones.push({ label: 'Designar ambulancia', icono: 'ambulancia', accion: () => this.solicitandoAmbulancia.set(item.id) });
+      opciones.push({ label: 'Designar ambulancia', icono: 'ambulancia', accion: () => this.designando.set({ eventoId: item.id, tipo: TipoApoyo.Ambulancia }) });
+    }
+    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos)) {
+      opciones.push({ label: 'Designar grúa', icono: 'grua', accion: () => this.designando.set({ eventoId: item.id, tipo: TipoApoyo.Grua }) });
     }
     if (item.unidadId !== null && item.unidadId !== this.unidadId()) {
       const unidadId = item.unidadId;
@@ -283,13 +307,31 @@ export class Eventos {
     this.eventos.reload();
   }
 
-  protected ambulanciaSolicitada(rs: SolicitarApoyoResult[]): void {
-    this.solicitandoAmbulancia.set(null);
-    this.avisos.exito(textoAmbulanciasDesignadas(rs));
+  protected apoyoDesignado(rs: DesignarApoyoResult[]): void {
+    this.designando.set(null);
+    this.avisos.exito(textoApoyoDesignado(rs));
+    this.eventos.reload();
+    this.pendientesApoyo.reload();
   }
 
   protected cambiarEstado(valor: string): void {
     this.estado.set(valor ? (Number(valor) as EstadoEvento) : null);
+  }
+
+
+  /**
+   * Tipos de apoyo pendientes del evento que el usuario puede designar desde la fila (ambulancia:
+   * prehospitalaria.asignar; grúa: eventos.asignar).
+   */
+  protected apoyosDesignables(item: EventoListItem): TipoApoyo[] {
+    return (item.apoyosPendientes ?? []).filter((t) =>
+      this.auth.hasPermission(t === TipoApoyo.Grua ? Permisos.AsignarEventos : Permisos.DesignarAmbulancias),
+    );
+  }
+
+  protected designarDesdeFila(evento: MouseEvent, item: EventoListItem, tipo: TipoApoyo): void {
+    evento.stopPropagation();
+    this.designando.set({ eventoId: item.id, tipo });
   }
 
   protected limpiarFiltros(): void {
@@ -301,6 +343,7 @@ export class Eventos {
     this.denominacionId.set(null);
     this.tramoId.set(null);
     this.ciudadano.set('');
+    this.soloSolicitandoApoyo.set(false);
   }
 }
 

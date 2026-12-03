@@ -1,7 +1,7 @@
 <app-dialogo
   [abierto]="eventoId() !== null"
-  [titulo]="'Designar ambulancias · evento #' + (eventoId() ?? '')"
-  descripcion="Cada ambulancia queda como apoyo solicitado del evento y recibe el aviso en la app con la ubicación."
+  [titulo]="'Designar ' + nombre().plural + ' · evento #' + (eventoId() ?? '')"
+  [descripcion]="'Cada ' + nombre().label + ' queda como apoyo solicitado del evento y recibe el aviso en la app con la ubicación.'"
   [ocupado]="enviando()"
   (cerrar)="cancelar()"
 >
@@ -9,7 +9,7 @@
     @if (solicitud(); as s) {
       <div class="rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-sm text-warning-900">
         <p class="font-bold">
-          {{ s.ficha }} pidió ambulancia
+          {{ s.ficha }} pidió {{ nombre().label }}
           @if (s.cantidadPacientes) {
             · {{ s.cantidadPacientes }} {{ s.cantidadPacientes === 1 ? 'paciente' : 'pacientes' }}
           }
@@ -22,8 +22,8 @@
     }
 
     <div class="flex items-center justify-between gap-2">
-      <p class="text-sm font-semibold text-neutral-600">Ambulancias con sesión en la app</p>
-      <app-button variant="ghost" [bloque]="false" [loading]="ambulancias.isLoading()" (click)="ambulancias.reload()">
+      <p class="text-sm font-semibold text-neutral-600">{{ nombre().plural.charAt(0).toUpperCase() + nombre().plural.slice(1) }} con sesión en la app</p>
+      <app-button variant="ghost" [bloque]="false" [loading]="unidades.isLoading()" (click)="unidades.reload()">
         <app-icon name="actualizar" class="h-4 w-4" /> Actualizar
       </app-button>
     </div>
@@ -31,16 +31,16 @@
     @if (errorLista(); as e) {
       <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">
         {{ e }}
-        <button type="button" class="font-bold underline" (click)="ambulancias.reload()">Reintentar</button>
+        <button type="button" class="font-bold underline" (click)="unidades.reload()">Reintentar</button>
       </p>
-    } @else if (ambulancias.isLoading() && !lista().length) {
-      <p class="py-6 text-center text-sm text-neutral-500">Buscando ambulancias…</p>
+    } @else if (unidades.isLoading() && !lista().length) {
+      <p class="py-6 text-center text-sm text-neutral-500">Buscando {{ nombre().plural }}…</p>
     } @else if (!lista().length) {
       <p class="rounded-xl bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-600">
-        No hay ambulancias con sesión abierta en la app que puedan ir a este evento.
+        No hay {{ nombre().plural }} con sesión abierta en la app que puedan ir a este evento.
       </p>
     } @else {
-      <ul class="flex max-h-[45vh] flex-col gap-2 overflow-y-auto" aria-label="Ambulancias">
+      <ul class="flex max-h-[45vh] flex-col gap-2 overflow-y-auto" [attr.aria-label]="nombre().plural">
         @for (u of lista(); track u.unidadId) {
           <li
             class="rounded-xl border px-3 py-2 text-sm"
@@ -102,7 +102,7 @@
       <p class="text-sm text-neutral-600" role="status">
         {{ elegidas().length === 1 ? 'Se designará' : 'Se designarán' }}
         <span class="font-bold text-neutral-900">{{ elegidas().length }}</span>
-        {{ elegidas().length === 1 ? 'ambulancia' : 'ambulancias' }}.
+        {{ elegidas().length === 1 ? nombre().label : nombre().plural }}.
         @if (elegidas().some(sinNotificaciones)) {
           Alguna no tiene la app conectada ahora: verá la solicitud al abrir la app o actualizar su lista.
         }
@@ -116,6 +116,6 @@
 
   <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cancelar()">Cancelar</app-button>
   <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="!elegidas().length" (click)="solicitar()">
-    <app-icon name="ambulancia" class="h-4 w-4" /> Designar
+    <app-icon [name]="nombre().icono" class="h-4 w-4" /> Designar
   </app-button>
 </app-dialogo>

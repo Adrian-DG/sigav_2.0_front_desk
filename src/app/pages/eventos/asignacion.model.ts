@@ -1,4 +1,4 @@
-import type { CategoriaEvento } from './eventos.model';
+import { TIPO_APOYO, TipoApoyo, type CategoriaEvento } from './eventos.model';
 import type { EstadoPosicion } from '../unidades-mapa/unidades-mapa.model';
 
 /** Mirrors Application/Features/Operaciones/Asignaciones/DisponibilidadUnidades.cs AgenteDisponibilidadViewModel. */
@@ -30,19 +30,29 @@ export type UnidadDisponibilidad = {
   disponible: boolean;
   eventosActivos: number;
   agentes: AgenteDisponibilidad[];
-  /** El nivel de su denominación es de ambulancia (p. ej. la unidad alfa). */
+  /** El nivel de su denominación es de ambulancia (p. ej. la unidad alfa) o de grúa. */
   esAmbulancia?: boolean;
+  esGrua?: boolean;
   tramoId?: number | null;
 };
 
-/** POST /eventos/{id}/apoyos: la ambulancia quedó como apoyo solicitado del evento. */
-export type SolicitarApoyoResult = { eventoId: number; unidadId: number; ficha: string; agenteId: number; notificada: boolean };
+/** POST /eventos/{id}/apoyos (DesignarApoyoResult): la unidad quedó como apoyo solicitado del evento. */
+export type DesignarApoyoResult = {
+  eventoId: number;
+  unidadId: number;
+  ficha: string;
+  agenteId: number;
+  tipo: TipoApoyo;
+  notificada: boolean;
+};
 
-/** Aviso tras designar ambulancias a un evento (al menos una). */
-export function textoAmbulanciasDesignadas(rs: SolicitarApoyoResult[]): string {
+/** Aviso tras designar unidades de apoyo (al menos una, todas del mismo tipo) a un evento. */
+export function textoApoyoDesignado(rs: DesignarApoyoResult[]): string {
+  const tipo = TIPO_APOYO[rs[0]?.tipo ?? TipoApoyo.Ambulancia];
+  const nombre = rs.length === 1 ? tipo.label : tipo.plural;
   const fichas = rs.map((r) => r.ficha).join(', ');
   const sinApp = rs.filter((r) => !r.notificada).map((r) => r.ficha);
-  const base = `${rs.length === 1 ? 'Ambulancia' : 'Ambulancias'} ${fichas} ${rs.length === 1 ? 'designada' : 'designadas'} al evento No. ${rs[0]?.eventoId}.`;
+  const base = `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${fichas} ${rs.length === 1 ? 'designada' : 'designadas'} al evento No. ${rs[0]?.eventoId}.`;
   if (!sinApp.length) return `${base} ${rs.length === 1 ? 'Recibió' : 'Recibieron'} la notificación.`;
   return `${base} ${sinApp.join(', ')} no ${sinApp.length === 1 ? 'tiene' : 'tienen'} la app conectada: lo ${sinApp.length === 1 ? 'verá' : 'verán'} al abrirla.`;
 }

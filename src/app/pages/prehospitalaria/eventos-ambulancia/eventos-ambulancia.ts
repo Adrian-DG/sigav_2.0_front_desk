@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, model, output, signal } from '@angular/core';
 
 import { environment } from '../../../../environments/environment';
 import type { PagedResult } from '../../../core/models/paged-result';
@@ -11,9 +11,9 @@ import { fechaHora, mensajeDeError } from '../../../core/utils/formato';
 import { Badge } from '../../../shared/components/badge/badge';
 import { EstadoLista } from '../../../shared/components/estado-lista/estado-lista';
 import { Paginador } from '../../../shared/components/paginador/paginador';
-import { textoAmbulanciasDesignadas, type SolicitarApoyoResult } from '../../eventos/asignacion.model';
-import { CATEGORIA_EVENTO, ESTADO_EVENTO } from '../../eventos/eventos.model';
-import { SolicitarAmbulancia } from '../../eventos/solicitar-ambulancia/solicitar-ambulancia';
+import { textoApoyoDesignado, type DesignarApoyoResult } from '../../eventos/asignacion.model';
+import { CATEGORIA_EVENTO, ESTADO_EVENTO, TipoApoyo } from '../../eventos/eventos.model';
+import { DesignarApoyo } from '../../eventos/designar-apoyo/designar-apoyo';
 import { FiltroEventosAmbulancia, type EventoAmbulanciaListItem } from '../prehospitalaria.model';
 
 const TAMANO_PAGINA = 5;
@@ -27,7 +27,7 @@ const TAMANO_PAGINA = 5;
 @Component({
   selector: 'app-eventos-ambulancia',
   standalone: true,
-  imports: [Badge, EstadoLista, Paginador, SolicitarAmbulancia],
+  imports: [Badge, EstadoLista, Paginador, DesignarApoyo],
   template: `
     <section class="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm" aria-labelledby="eventos-ambulancia-titulo">
       <header class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
@@ -113,13 +113,15 @@ const TAMANO_PAGINA = 5;
                       <p class="text-xs text-neutral-500">
                         {{ a.atenciones }} de {{ a.totalPersonas }} {{ a.totalPersonas === 1 ? 'persona atendida' : 'personas atendidas' }}
                       </p>
-                      @if (a.solicitandoApoyo && puedeDesignar()) {
+                      @if (a.solicitandoApoyo && !puedeDesignar()) {
+                        <p class="mt-1 text-xs text-neutral-400">Requiere el permiso «Designar ambulancias» para asignarla.</p>
+                      } @else if (a.solicitandoApoyo) {
                         <button
                           type="button"
                           class="mt-1 min-h-8 rounded-lg bg-primary-500 px-3 text-xs font-bold text-white hover:bg-primary-600"
                           (click)="$event.stopPropagation(); designando.set(a.eventoId)"
                         >
-                          Designar ambulancia
+                          Asignar ambulancia
                         </button>
                       }
                     </td>
@@ -133,7 +135,7 @@ const TAMANO_PAGINA = 5;
       </app-estado-lista>
     </section>
 
-    <app-solicitar-ambulancia [eventoId]="designando()" (cerrar)="designando.set(null)" (solicitada)="designada($event)" />
+    <app-designar-apoyo [eventoId]="designando()" [tipo]="TipoApoyo.Ambulancia" (cerrar)="designando.set(null)" (designada)="designada($event)" />
   `,
 })
 export class EventosAmbulancia {
@@ -147,13 +149,17 @@ export class EventosAmbulancia {
   protected readonly CATEGORIA = CATEGORIA_EVENTO;
   protected readonly fechaHora = fechaHora;
   protected readonly tamano = TAMANO_PAGINA;
+  protected readonly TipoApoyo = TipoApoyo;
   protected readonly opciones = [
     { label: 'Solicitando apoyo', valor: FiltroEventosAmbulancia.SolicitandoApoyo },
     { label: 'Sin completar', valor: FiltroEventosAmbulancia.SinCompletar },
     { label: 'Todos', valor: FiltroEventosAmbulancia.Todos },
   ];
 
-  protected readonly filtro = signal<FiltroEventosAmbulancia>(FiltroEventosAmbulancia.SinCompletar);
+  /** Qué eventos se muestran; la página lo cambia con su botón «Solicitando apoyo». */
+  readonly filtro = model<FiltroEventosAmbulancia>(FiltroEventosAmbulancia.SinCompletar);
+  /** Se designó una ambulancia (la página actualiza su contador). */
+  readonly asignada = output();
   protected readonly pagina = linkedSignal<FiltroEventosAmbulancia, number>({ source: () => this.filtro(), computation: () => 1 });
   protected readonly puedeDesignar = computed(() => this.auth.hasPermission(Permisos.DesignarAmbulancias));
   /** Evento para el que está abierto el diálogo de designar ambulancia (null: cerrado). */
@@ -182,11 +188,13 @@ export class EventosAmbulancia {
   constructor() {
     // Un pedido nuevo desde la app o una ambulancia designada aparecen sin recargar
     alCambiar('eventos', () => this.eventos.reload());
+    alCambiar('solicitudes-apoyo', () => this.eventos.reload());
   }
 
-  protected designada(rs: SolicitarApoyoResult[]): void {
+  protected designada(rs: DesignarApoyoResult[]): void {
     this.designando.set(null);
-    this.avisos.exito(textoAmbulanciasDesignadas(rs));
+    this.avisos.exito(textoApoyoDesignado(rs));
     this.eventos.reload();
+    this.asignada.emit();
   }
 }

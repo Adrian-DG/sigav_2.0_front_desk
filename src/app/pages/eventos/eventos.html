@@ -30,6 +30,20 @@
         <app-icon name="siguiente" class="h-4 w-4 transition-transform"
           [class]="avanzadosAbiertos() ? '-rotate-90' : 'rotate-90'" />
       </button>
+      <!-- Eventos que esperan que se designe la ambulancia o la grúa que pidió la unidad en campo -->
+      <button type="button"
+        class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-bold transition-colors"
+        [class]="soloSolicitandoApoyo()
+          ? 'border-warning-300 bg-warning-100 text-warning-900 hover:bg-warning-200'
+          : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'"
+        [attr.aria-pressed]="soloSolicitandoApoyo()" (click)="soloSolicitandoApoyo.set(!soloSolicitandoApoyo())">
+        <app-icon name="ambulancia" class="h-4 w-4" />
+        Solicitando apoyo
+        @if (totalSolicitandoApoyo()) {
+        <span class="rounded-full bg-warning-500 px-1.5 text-xs leading-5 text-white"
+          [attr.aria-label]="totalSolicitandoApoyo() + ' eventos'">{{ totalSolicitandoApoyo() }}</span>
+        }
+      </button>
       @if (hayFiltros()) {
       <button type="button" class="min-h-10 rounded-xl px-3 text-sm font-bold text-primary-600 hover:bg-primary-50"
         (click)="limpiarFiltros()">
@@ -102,7 +116,7 @@
   <div class="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
     <app-estado-lista [cargando]="eventos.isLoading()" [error]="error()" [hayDatos]="!!resultado()?.items?.length"
       tituloVacio="No hay eventos"
-      [textoVacio]="hayFiltros() ? 'Ningún evento coincide con los filtros aplicados.' : 'Aún no se han reportado eventos.'"
+      [textoVacio]="soloSolicitandoApoyo() && !filtrosActivos().length && !ciudadano() ? 'Ninguna unidad en campo espera que se le asigne una ambulancia o una grúa.' : hayFiltros() ? 'Ningún evento coincide con los filtros aplicados.' : 'Aún no se han reportado eventos.'"
       (reintentar)="eventos.reload()">
       @if (resultado(); as r) {
       <p class="border-b border-neutral-100 px-4 py-2 text-xs font-semibold text-neutral-500">
@@ -178,6 +192,13 @@
                   }
                 </p>
                 <p class="mt-1 text-xs text-neutral-500">{{ evento.agente ?? 'Sin agente' }}</p>
+                @for (t of apoyosDesignables(evento); track t) {
+                <button type="button"
+                  class="mt-2 mr-1 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white hover:bg-primary-700"
+                  (click)="designarDesdeFila($event, evento, t)">
+                  <app-icon [name]="TIPO_APOYO[t].icono" class="h-4 w-4" /> Asignar {{ TIPO_APOYO[t].label }}
+                </button>
+                }
               </td>
 
               <td class="w-12 text-right align-middle">
@@ -202,6 +223,6 @@
 <app-evento-detalle [eventoId]="detalleId()" (cerrar)="detalleId.set(null)" />
 <app-nuevo-evento *hasPermission="permisoAsignar" [abierto]="nuevoEventoAbierto()" (cerrar)="nuevoEventoAbierto.set(false)"
   (asignado)="asignado($event)" />
-<app-solicitar-ambulancia [eventoId]="solicitandoAmbulancia()" (cerrar)="solicitandoAmbulancia.set(null)"
-  (solicitada)="ambulanciaSolicitada($event)" />
 <app-menu-contextual />
+<app-designar-apoyo [eventoId]="designando()?.eventoId ?? null" [tipo]="designando()?.tipo ?? null" (cerrar)="designando.set(null)"
+  (designada)="apoyoDesignado($event)" />

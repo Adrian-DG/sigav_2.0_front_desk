@@ -13,7 +13,7 @@ import { Dialogo, DialogoAcciones } from '../../../shared/components/dialogo/dia
 import { Icon } from '../../../shared/components/icon/icon';
 import { AtencionDetalle } from '../../prehospitalaria/atencion-detalle/atencion-detalle';
 import { minutosRespuesta } from '../../prehospitalaria/prehospitalaria.model';
-import { textoAmbulanciasDesignadas, type SolicitarApoyoResult } from '../asignacion.model';
+import { textoApoyoDesignado, type DesignarApoyoResult } from '../asignacion.model';
 import {
   CANAL_REPORTE,
   CATEGORIA_EVENTO,
@@ -23,9 +23,11 @@ import {
   ROL_CIUDADANO,
   ROL_UNIDAD,
   SEXO,
+  TIPO_APOYO,
   TIPO_EVIDENCIA,
+  TipoApoyo,
 } from '../eventos.model';
-import { SolicitarAmbulancia } from '../solicitar-ambulancia/solicitar-ambulancia';
+import { DesignarApoyo } from '../designar-apoyo/designar-apoyo';
 import { EvidenciaImagen } from './evidencia-imagen';
 
 type Evidencia = Detalle['evidencias'][number];
@@ -34,12 +36,13 @@ type Ciudadano = Detalle['ciudadanos'][number];
 /**
  * Detalle de un evento (GET /eventos/{id}) en un diálogo; se abre cuando `eventoId` no es null. Con el
  * permiso prehospitalaria.ver la API incluye la atención clínica de los pacientes de la ambulancia
- * (`pacienteId` la resalta); con prehospitalaria.asignar, un evento sin completar permite designar una ambulancia.
+ * (`pacienteId` la resalta). En un evento sin completar se designa la ambulancia (prehospitalaria.asignar)
+ * o la grúa (eventos.asignar).
  */
 @Component({
   selector: 'app-evento-detalle',
   standalone: true,
-  imports: [Dialogo, DialogoAcciones, Badge, Button, Icon, EvidenciaImagen, AtencionDetalle, SolicitarAmbulancia],
+  imports: [Dialogo, DialogoAcciones, Badge, Button, Icon, EvidenciaImagen, AtencionDetalle, DesignarApoyo],
   templateUrl: './evento-detalle.html',
 })
 export class EventoDetalle {
@@ -79,22 +82,31 @@ export class EventoDetalle {
   /** Pacientes con atención prehospitalaria (solo llegan con el permiso prehospitalaria.ver). */
   protected readonly atendidos = computed<Ciudadano[]>(() => (this.detalle()?.ciudadanos ?? []).filter((c) => !!c.atencion));
 
-  // ------------------------------------------------ Designar ambulancia (prehospitalaria.asignar)
+  // ------------------------------------------------ Designar apoyo: ambulancia (prehospitalaria.asignar) o grúa (eventos.asignar)
 
-  protected readonly puedeSolicitarAmbulancia = computed(() => {
+  protected readonly TIPO_APOYO = TIPO_APOYO;
+  /** Tipos de apoyo que el usuario puede designar en este evento (activo y sin completar). */
+  protected readonly tiposDesignables = computed<TipoApoyo[]>(() => {
     const e = this.detalle();
-    return !!e && e.isActive && e.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.DesignarAmbulancias);
+    if (!e || !e.isActive || e.estado === EstadoEvento.Completado) return [];
+    const tipos: TipoApoyo[] = [];
+    if (this.auth.hasPermission(Permisos.DesignarAmbulancias)) tipos.push(TipoApoyo.Ambulancia);
+    if (this.auth.hasPermission(Permisos.AsignarEventos)) tipos.push(TipoApoyo.Grua);
+    return tipos;
   });
-  /** Evento para el que está abierto el diálogo de solicitud (null: cerrado). */
-  protected readonly solicitandoAmbulancia = signal<number | null>(null);
-  /** Pedido de la unidad en campo aún sin atender (se muestra al designar). */
-  protected readonly solicitudPendiente = computed(
-    () => this.detalle()?.solicitudesAmbulancia?.find((s) => !s.atendidaUtc) ?? null,
-  );
+  /** Tipo de apoyo cuyo diálogo de designación está abierto (null: cerrado). */
+  protected readonly designando = signal<TipoApoyo | null>(null);
+  /** Pedidos de la unidad en campo aún sin atender (cualquier tipo: "Solicitando apoyo"). */
+  protected readonly solicitudPendiente = computed(() => this.detalle()?.solicitudesApoyo?.find((s) => !s.atendidaUtc) ?? null);
+  /** Pedido pendiente del tipo que se está designando (se muestra en el diálogo). */
+  protected readonly solicitudADesignar = computed(() => {
+    const tipo = this.designando();
+    return tipo === null ? null : (this.detalle()?.solicitudesApoyo?.find((s) => !s.atendidaUtc && s.tipo === tipo) ?? null);
+  });
 
-  protected ambulanciaSolicitada(rs: SolicitarApoyoResult[]): void {
-    this.solicitandoAmbulancia.set(null);
-    this.avisos.exito(textoAmbulanciasDesignadas(rs));
+  protected apoyoDesignado(rs: DesignarApoyoResult[]): void {
+    this.designando.set(null);
+    this.avisos.exito(textoApoyoDesignado(rs));
     this.evento.reload();
   }
 

@@ -22,6 +22,8 @@ import {
   TIPO_ATENCION,
   minutosRespuesta,
   opcionesDe,
+  FiltroEventosAmbulancia,
+  type EventoAmbulanciaListItem,
   type AtencionListItem,
 } from './prehospitalaria.model';
 import { EventosAmbulancia } from './eventos-ambulancia/eventos-ambulancia';
@@ -156,13 +158,31 @@ export class Prehospitalaria {
   protected readonly abierta = signal<{ eventoId: number; ciudadanoId: number | null } | null>(null);
   protected readonly reporteAbierto = signal(false);
 
+  /** Qué muestra «Eventos con ambulancia»; el botón «Solicitando apoyo» de la barra lo alterna. */
+  protected readonly filtroEventos = signal<FiltroEventosAmbulancia>(FiltroEventosAmbulancia.SinCompletar);
+  protected readonly soloSolicitandoApoyo = computed(() => this.filtroEventos() === FiltroEventosAmbulancia.SolicitandoApoyo);
+  /** Solo para contar los eventos que esperan que se designe una ambulancia. */
+  protected readonly pendientesApoyo = httpResource<PagedResult<EventoAmbulanciaListItem>>(() => ({
+    url: `${environment.apiUrl}/prehospitalaria/eventos`,
+    params: { page: 1, size: 1, filtro: FiltroEventosAmbulancia.SolicitandoApoyo },
+  }));
+  protected readonly totalSolicitandoApoyo = computed(() => (this.pendientesApoyo.hasValue() ? this.pendientesApoyo.value().totalCount : 0));
+
   constructor() {
     // Una ambulancia que registra o actualiza una atención la hace aparecer sin recargar
-    alCambiar('eventos', () => this.atenciones.reload());
+    alCambiar('eventos', () => {
+      this.atenciones.reload();
+      this.pendientesApoyo.reload();
+    });
+    alCambiar('solicitudes-apoyo', () => this.pendientesApoyo.reload());
   }
 
   protected nombre(a: AtencionListItem): string {
     return a.paciente || 'Paciente no identificado';
+  }
+
+  protected alternarSolicitandoApoyo(): void {
+    this.filtroEventos.set(this.soloSolicitandoApoyo() ? FiltroEventosAmbulancia.SinCompletar : FiltroEventosAmbulancia.SolicitandoApoyo);
   }
 
   protected numeroONulo(valor: string): number | null {

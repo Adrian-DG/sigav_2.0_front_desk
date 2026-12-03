@@ -41,8 +41,10 @@ export type EventoListItem = {
   /** Unidad principal y su agente (para filtrar el listado por ellos). */
   unidadId: number | null;
   agenteId: number | null;
-  /** La unidad en campo pidió una ambulancia y Prehospitalaria aún no la designa (no es un estado). */
+  /** La unidad en campo pidió apoyo (ambulancia o grúa) y aún no se designa (no es un estado). */
   solicitandoApoyo: boolean;
+  /** Tipos de apoyo pedidos sin designar (vacío si no hay o el evento está completado). */
+  apoyosPendientes?: TipoApoyo[] | null;
 };
 
 /** Opción de un filtro (Application/Features/Operaciones/Eventos/GetFiltrosEventos.cs). */
@@ -166,26 +168,38 @@ export type EventoDetalle = {
     registrada: string;
   }[];
   createdAt: string;
-  /** Pedidos de ambulancia de la unidad en campo a la central. */
-  solicitudesAmbulancia?: SolicitudAmbulancia[] | null;
+  /** Pedidos de apoyo (ambulancia o grúa) de la unidad en campo. */
+  solicitudesApoyo?: SolicitudApoyo[] | null;
 };
 
-/** Mirrors SolicitudesAmbulancia.cs SolicitudAmbulanciaViewModel. atendidaUtc null = pendiente. */
-export type SolicitudAmbulancia = {
+/** Domain/Enums/TipoApoyoEnum.cs: la ambulancia la designa Prehospitalaria; la grúa, el call center (R5). */
+export const TipoApoyo = { Ambulancia: 1, Grua: 2 } as const;
+export type TipoApoyo = (typeof TipoApoyo)[keyof typeof TipoApoyo];
+
+export const TIPO_APOYO: Record<TipoApoyo, { label: string; plural: string; icono: 'ambulancia' | 'grua' }> = {
+  [TipoApoyo.Ambulancia]: { label: 'ambulancia', plural: 'ambulancias', icono: 'ambulancia' },
+  [TipoApoyo.Grua]: { label: 'grúa', plural: 'grúas', icono: 'grua' },
+};
+
+/** Mirrors SolicitudesApoyo.cs SolicitudApoyoViewModel. atendidaUtc null = pendiente. */
+export type SolicitudApoyo = {
   id: number;
+  tipo: TipoApoyo;
   solicitadaUtc: string;
   unidadId: number;
   ficha: string;
   agenteId: number;
   agente: string;
+  /** Solo ambulancia. */
   cantidadPacientes: number | null;
   comentario: string | null;
   atendidaUtc: string | null;
 };
 
-/** GET /eventos/solicitudes-ambulancia (SolicitudAmbulanciaPendienteViewModel). */
-export type SolicitudAmbulanciaPendiente = {
+/** GET /eventos/solicitudes-apoyo (SolicitudApoyoPendienteViewModel): solo los tipos que el usuario designa. */
+export type SolicitudApoyoPendiente = {
   id: number;
+  tipo: TipoApoyo;
   eventoId: number;
   solicitadaUtc: string;
   unidadId: number;

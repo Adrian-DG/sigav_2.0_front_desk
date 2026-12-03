@@ -1,7 +1,7 @@
 @if (lista().length) {
   <aside
     class="fixed top-4 right-4 z-50 w-[min(24rem,calc(100vw-6rem))] overflow-hidden rounded-2xl border border-warning-300 bg-white shadow-xl"
-    aria-label="Pedidos de ambulancia"
+    aria-label="Pedidos de apoyo"
   >
     <button
       type="button"
@@ -15,9 +15,9 @@
       </span>
       <span class="min-w-0 flex-1">
         <span class="block text-sm font-extrabold text-warning-900">
-          {{ lista().length }} {{ lista().length === 1 ? 'pedido de ambulancia' : 'pedidos de ambulancia' }}
+          {{ lista().length }} {{ lista().length === 1 ? 'pedido de apoyo' : 'pedidos de apoyo' }}
         </span>
-        <span class="block text-xs text-warning-800">Unidades en campo esperando que la central designe la ambulancia</span>
+        <span class="block text-xs text-warning-800">Unidades en campo esperando que se designe la ambulancia o la grúa</span>
       </span>
       <span class="text-xs font-bold text-warning-800">{{ expandido() ? 'Ocultar' : 'Ver' }}</span>
     </button>
@@ -27,7 +27,8 @@
         @for (s of lista(); track s.id) {
           <li class="px-4 py-3 text-sm">
             <p class="flex flex-wrap items-center gap-x-2 font-bold text-neutral-900">
-              Evento No. {{ s.eventoId }}
+              <app-icon [name]="TIPO[s.tipo].icono" class="h-4 w-4 text-warning-700" />
+              {{ TIPO[s.tipo].label.charAt(0).toUpperCase() + TIPO[s.tipo].label.slice(1) }} · evento No. {{ s.eventoId }}
               <span class="font-semibold text-warning-700">· hace {{ minutos(s) }} min</span>
             </p>
             <p class="text-neutral-700">
@@ -49,7 +50,7 @@
                 class="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-primary-600 px-3 text-sm font-bold text-white hover:bg-primary-700"
                 (click)="atendiendo.set(s)"
               >
-                <app-icon name="ambulancia" class="h-4 w-4" /> Designar
+                <app-icon [name]="TIPO[s.tipo].icono" class="h-4 w-4" /> Designar
               </button>
               <button
                 type="button"
@@ -67,10 +68,10 @@
   </aside>
 }
 
-<app-solicitar-ambulancia
+<app-evento-detalle [eventoId]="viendo()" (cerrar)="viendo.set(null)" />
+<app-designar-apoyo
   [eventoId]="atendiendo()?.eventoId ?? null"
   [solicitud]="solicitudDialogo()"
   (cerrar)="atendiendo.set(null)"
-  (solicitada)="designadas($event)"
+  (designada)="designadas($event)"
 />
-<app-evento-detalle [eventoId]="viendo()" (cerrar)="viendo.set(null)" />

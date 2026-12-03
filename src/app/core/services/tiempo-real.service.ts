@@ -11,7 +11,7 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
 /** Copia de Backend/Application/Contracts/Notificaciones/IMonitorTiempoReal.cs (TiposCambioTiempoReal). */
-export type TipoCambio = 'eventos' | 'unidades' | 'solicitudes-ambulancia';
+export type TipoCambio = 'eventos' | 'unidades' | 'solicitudes-apoyo';
 
 /** Lo que envía el hub de monitoreo: qué cambió, no los datos (cada pantalla vuelve a pedir lo suyo). */
 export interface CambioTiempoReal {
