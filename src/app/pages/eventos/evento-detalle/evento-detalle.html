@@ -18,6 +18,9 @@
       <!-- Resumen -->
       <div class="flex flex-wrap items-center gap-2">
         <app-badge [tono]="ESTADO[e.estado].tono">{{ ESTADO[e.estado].label }}</app-badge>
+        @if (solicitudPendiente() && e.isActive && e.estado !== 3) {
+          <app-badge tono="warning">Solicitando apoyo</app-badge>
+        }
         @if (!e.isActive) {
           <app-badge tono="danger">Anulado</app-badge>
         }

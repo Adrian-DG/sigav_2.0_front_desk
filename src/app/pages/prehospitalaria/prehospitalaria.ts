@@ -24,6 +24,7 @@ import {
   opcionesDe,
   type AtencionListItem,
 } from './prehospitalaria.model';
+import { EventosAmbulancia } from './eventos-ambulancia/eventos-ambulancia';
 import { ReporteAtenciones, type FiltrosReporte } from './reporte-atenciones/reporte-atenciones';
 
 const TAMANO_PAGINA = 20;
@@ -54,6 +55,7 @@ type FiltroActivo = { etiqueta: string; valor: string; quitar: () => void };
     Icon,
     EventoDetalle,
     ReporteAtenciones,
+    EventosAmbulancia,
   ],
   templateUrl: './prehospitalaria.html',
 })
@@ -150,8 +152,8 @@ export class Prehospitalaria {
   protected readonly hayFiltros = computed(() => this.filtrosActivos().length > 0 || !!this.paciente());
   protected readonly avanzadosAbiertos = signal(false);
 
-  /** Atención abierta en el detalle del evento. */
-  protected readonly abierta = signal<{ eventoId: number; ciudadanoId: number } | null>(null);
+  /** Atención (o evento, sin paciente) abierta en el detalle del evento. */
+  protected readonly abierta = signal<{ eventoId: number; ciudadanoId: number | null } | null>(null);
   protected readonly reporteAbierto = signal(false);
 
   constructor() {

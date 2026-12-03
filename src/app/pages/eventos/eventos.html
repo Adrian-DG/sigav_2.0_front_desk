@@ -129,6 +129,9 @@
                 </p>
                 <div class="mt-1 flex flex-wrap items-center gap-1">
                   <app-badge [tono]="ESTADO[evento.estado].tono">{{ ESTADO[evento.estado].label }}</app-badge>
+                  @if (evento.solicitandoApoyo) {
+                  <app-badge tono="warning">Solicitando apoyo</app-badge>
+                  }
                   @for (c of evento.categorias; track c) {
                   <app-badge [tono]="CATEGORIA[c].tono">{{ CATEGORIA[c].label }}</app-badge>
                   }

@@ -18,7 +18,7 @@ const REVISION_MS = 60_000;
 
 /**
  * Pedidos de ambulancia de las unidades en campo (GET /eventos/solicitudes-ambulancia), visibles en
- * todas las páginas para quien puede designarlas (eventos.asignar). Llegan al momento por el hub de
+ * todas las páginas para quien puede designarlas (prehospitalaria.asignar). Llegan al momento por el hub de
  * monitoreo (tipo solicitudes-ambulancia); un pedido nuevo también se anuncia con un aviso. Al
  * designar las ambulancias el pedido queda atendido y desaparece de aquí.
  */
@@ -33,7 +33,7 @@ export class SolicitudesAmbulancia {
   private readonly avisos = inject(AvisosService);
 
   protected readonly fechaHora = fechaHora;
-  private readonly puede = computed(() => this.auth.hasPermission(Permisos.AsignarEventos));
+  private readonly puede = computed(() => this.auth.hasPermission(Permisos.DesignarAmbulancias));
 
   protected readonly solicitudes = httpResource<SolicitudAmbulanciaPendiente[]>(() =>
     this.puede() ? `${environment.apiUrl}/eventos/solicitudes-ambulancia` : undefined,

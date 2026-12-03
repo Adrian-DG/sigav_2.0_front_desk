@@ -1,6 +1,6 @@
 <app-module-page
   titulo="Prehospitalaria"
-  descripcion="Pacientes atendidos por las ambulancias: tipo de atención, traslado, diagnóstico y signos vitales."
+  descripcion="Eventos en que se pidió una ambulancia y pacientes atendidos por las ambulancias: tipo de atención, traslado, diagnóstico y signos vitales."
   icono="prehospitalaria"
 >
   <app-button moduloAcciones variant="ghost" [bloque]="false" [loading]="atenciones.isLoading()" (click)="atenciones.reload()">
@@ -100,6 +100,8 @@
       </ul>
     }
   </div>
+
+  <app-eventos-ambulancia class="mb-4 block" (abrir)="abierta.set({ eventoId: $event, ciudadanoId: null })" />
 
   <div class="overflow-hidden rounded-2xl border border-neutral-100 bg-white shadow-sm">
     <app-estado-lista

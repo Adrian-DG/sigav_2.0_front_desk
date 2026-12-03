@@ -210,7 +210,7 @@ export class Eventos {
       { label: 'Ver detalle', icono: 'detalle', accion: () => this.detalleId.set(item.id) },
       { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
-    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos)) {
+    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.DesignarAmbulancias)) {
       opciones.push({ label: 'Designar ambulancia', icono: 'ambulancia', accion: () => this.solicitandoAmbulancia.set(item.id) });
     }
     if (item.unidadId !== null && item.unidadId !== this.unidadId()) {

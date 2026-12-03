@@ -17,6 +17,8 @@ export const Permisos = {
   EncuestasCalidad: 'calidad.encuestas',
   /** Datos clínicos de las atenciones prehospitalarias (ambulancia). */
   Prehospitalaria: 'prehospitalaria.ver',
+  /** Ver los pedidos de ambulancia de las unidades en campo y designar la ambulancia. */
+  DesignarAmbulancias: 'prehospitalaria.asignar',
   /** Catálogo de centros de salud que reciben los traslados. */
   GestionarHospitales: 'hospitales.gestionar',
 } as const;

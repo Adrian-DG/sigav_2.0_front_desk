@@ -41,6 +41,8 @@ export type EventoListItem = {
   /** Unidad principal y su agente (para filtrar el listado por ellos). */
   unidadId: number | null;
   agenteId: number | null;
+  /** La unidad en campo pidió una ambulancia y Prehospitalaria aún no la designa (no es un estado). */
+  solicitandoApoyo: boolean;
 };
 
 /** Opción de un filtro (Application/Features/Operaciones/Eventos/GetFiltrosEventos.cs). */

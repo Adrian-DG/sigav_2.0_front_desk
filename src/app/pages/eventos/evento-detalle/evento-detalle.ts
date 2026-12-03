@@ -34,7 +34,7 @@ type Ciudadano = Detalle['ciudadanos'][number];
 /**
  * Detalle de un evento (GET /eventos/{id}) en un diálogo; se abre cuando `eventoId` no es null. Con el
  * permiso prehospitalaria.ver la API incluye la atención clínica de los pacientes de la ambulancia
- * (`pacienteId` la resalta); con eventos.asignar, un evento sin completar permite solicitar una ambulancia.
+ * (`pacienteId` la resalta); con prehospitalaria.asignar, un evento sin completar permite designar una ambulancia.
  */
 @Component({
   selector: 'app-evento-detalle',
@@ -79,11 +79,11 @@ export class EventoDetalle {
   /** Pacientes con atención prehospitalaria (solo llegan con el permiso prehospitalaria.ver). */
   protected readonly atendidos = computed<Ciudadano[]>(() => (this.detalle()?.ciudadanos ?? []).filter((c) => !!c.atencion));
 
-  // ------------------------------------------------ Solicitar ambulancia (eventos.asignar)
+  // ------------------------------------------------ Designar ambulancia (prehospitalaria.asignar)
 
   protected readonly puedeSolicitarAmbulancia = computed(() => {
     const e = this.detalle();
-    return !!e && e.isActive && e.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos);
+    return !!e && e.isActive && e.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.DesignarAmbulancias);
   });
   /** Evento para el que está abierto el diálogo de solicitud (null: cerrado). */
   protected readonly solicitandoAmbulancia = signal<number | null>(null);

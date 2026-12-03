@@ -1,5 +1,5 @@
 import type { TonoBadge } from '../../shared/components/badge/badge';
-import type { EstadoEvento } from '../eventos/eventos.model';
+import type { CategoriaEvento, EstadoEvento } from '../eventos/eventos.model';
 
 // Enums de Domain/Enums/PrehospitalariaEnums.cs (empiezan en 1).
 
@@ -122,3 +122,36 @@ export type Hospital = {
 
 /** Hospital.NombreMaxLength. */
 export const HOSPITAL_NOMBRE_MAX = 150;
+
+/** Filtro de GET /prehospitalaria/eventos (FiltroEventosAmbulanciaEnum). */
+export const FiltroEventosAmbulancia = { Todos: 1, SinCompletar: 2, SolicitandoApoyo: 3 } as const;
+export type FiltroEventosAmbulancia = (typeof FiltroEventosAmbulancia)[keyof typeof FiltroEventosAmbulancia];
+
+/**
+ * GET /prehospitalaria/eventos (Application/Features/Prehospitalaria/GetEventosAmbulancia.cs
+ * EventoAmbulanciaListItemViewModel): eventos en los que se pidió una ambulancia o participa una.
+ */
+export type EventoAmbulanciaListItem = {
+  eventoId: number;
+  estado: EstadoEvento;
+  /** Pedido de la unidad en campo sin designar (no es un estado del evento). */
+  solicitandoApoyo: boolean;
+  fechaHoraReporte: string;
+  tipos: string[];
+  categorias: CategoriaEvento[];
+  direccion: string | null;
+  municipio: string;
+  provincia: string;
+  unidadFicha: string;
+  unidadDenominacion: string;
+  /** Del pedido más reciente. */
+  cantidadPacientes: number | null;
+  comentario: string | null;
+  totalPersonas: number;
+  /** Personas con atención prehospitalaria registrada. */
+  atenciones: number;
+  /** Primer pedido de ambulancia (null si se designó sin pedido). */
+  ambulanciaSolicitadaUtc: string | null;
+  /** "Ficha · denominación" de cada ambulancia del evento. */
+  ambulancias: string[];
+};
