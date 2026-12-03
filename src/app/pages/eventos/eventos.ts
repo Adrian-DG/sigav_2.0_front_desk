@@ -147,6 +147,7 @@ export class Eventos {
   }));
   protected readonly totalSolicitandoApoyo = computed(() => (this.pendientesApoyo.hasValue() ? this.pendientesApoyo.value().totalCount : 0));
   protected readonly TIPO_APOYO = TIPO_APOYO;
+  protected readonly TipoApoyo = TipoApoyo;
 
   protected readonly filtros = httpResource<FiltrosEventos>(() => `${environment.apiUrl}/eventos/filtros`);
   protected readonly opciones = computed<FiltrosEventos>(() =>
@@ -231,11 +232,14 @@ export class Eventos {
       { label: 'Ver detalle', icono: 'detalle', accion: () => this.detalleId.set(item.id) },
       { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
-    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.DesignarAmbulancias)) {
-      opciones.push({ label: 'Designar ambulancia', icono: 'ambulancia', accion: () => this.designando.set({ eventoId: item.id, tipo: TipoApoyo.Ambulancia }) });
-    }
-    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos)) {
-      opciones.push({ label: 'Designar grúa', icono: 'grua', accion: () => this.designando.set({ eventoId: item.id, tipo: TipoApoyo.Grua }) });
+    // Solo el apoyo que la unidad en campo pidió y aún no se asigna
+    for (const tipo of item.apoyosPendientes ?? []) {
+      if (!this.puedeDesignar(tipo)) continue;
+      opciones.push({
+        label: `Asignar ${TIPO_APOYO[tipo].label}`,
+        icono: TIPO_APOYO[tipo].icono,
+        accion: () => this.designando.set({ eventoId: item.id, tipo }),
+      });
     }
     if (item.unidadId !== null && item.unidadId !== this.unidadId()) {
       const unidadId = item.unidadId;
@@ -319,14 +323,9 @@ export class Eventos {
   }
 
 
-  /**
-   * Tipos de apoyo pendientes del evento que el usuario puede designar desde la fila (ambulancia:
-   * prehospitalaria.asignar; grúa: eventos.asignar).
-   */
-  protected apoyosDesignables(item: EventoListItem): TipoApoyo[] {
-    return (item.apoyosPendientes ?? []).filter((t) =>
-      this.auth.hasPermission(t === TipoApoyo.Grua ? Permisos.AsignarEventos : Permisos.DesignarAmbulancias),
-    );
+  /** Si el usuario puede asignar ese tipo de apoyo (ambulancia: prehospitalaria.asignar; grúa: eventos.asignar). */
+  protected puedeDesignar(tipo: TipoApoyo): boolean {
+    return this.auth.hasPermission(tipo === TipoApoyo.Grua ? Permisos.AsignarEventos : Permisos.DesignarAmbulancias);
   }
 
   protected designarDesdeFila(evento: MouseEvent, item: EventoListItem, tipo: TipoApoyo): void {

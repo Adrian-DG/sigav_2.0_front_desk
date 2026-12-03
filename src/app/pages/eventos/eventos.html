@@ -192,16 +192,25 @@
                   }
                 </p>
                 <p class="mt-1 text-xs text-neutral-500">{{ evento.agente ?? 'Sin agente' }}</p>
-                @for (t of apoyosDesignables(evento); track t) {
+              </td>
+
+              <!-- Apoyo pedido y aún sin asignar: botón para asignarlo (o quién lo asigna) y menú ⋯ -->
+              <td class="text-right align-middle whitespace-nowrap">
+                @for (t of evento.apoyosPendientes ?? []; track t) {
+                @if (puedeDesignar(t)) {
                 <button type="button"
-                  class="mt-2 mr-1 inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white hover:bg-primary-700"
+                  class="mr-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-xs font-bold text-white hover:bg-primary-700"
+                  [attr.aria-label]="'Asignar ' + TIPO_APOYO[t].label + ' al evento ' + evento.id"
                   (click)="designarDesdeFila($event, evento, t)">
                   <app-icon [name]="TIPO_APOYO[t].icono" class="h-4 w-4" /> Asignar {{ TIPO_APOYO[t].label }}
                 </button>
+                } @else {
+                <span class="mr-1 inline-flex items-center gap-1 text-xs font-semibold text-warning-700"
+                  [title]="t === TipoApoyo.Ambulancia ? 'La asigna Prehospitalaria' : 'La asigna el call center'">
+                  <app-icon [name]="TIPO_APOYO[t].icono" class="h-4 w-4" /> Espera {{ TIPO_APOYO[t].label }}
+                </span>
                 }
-              </td>
-
-              <td class="w-12 text-right align-middle">
+                }
                 <button type="button"
                   class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-primary-50 hover:text-primary-700 focus-visible:ring-2 focus-visible:ring-primary-200 focus-visible:outline-none"
                   aria-haspopup="menu" [attr.aria-label]="'Opciones del evento ' + evento.id"
