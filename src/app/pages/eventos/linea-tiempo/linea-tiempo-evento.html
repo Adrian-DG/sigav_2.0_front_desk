@@ -1,0 +1,116 @@
+<app-dialogo
+  [abierto]="eventoId() !== null"
+  [titulo]="'Línea de tiempo · Evento #' + (eventoId() ?? '')"
+  [descripcion]="datos() ? 'Tiempos del evento frente a las metas de respuesta' : ''"
+  ancho="amplio"
+  (cerrar)="cerrar.emit()"
+>
+  @if (error()) {
+    <div class="flex flex-col items-center gap-3 py-6 text-center">
+      <p class="text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+      <app-button variant="ghost" [bloque]="false" (click)="linea.reload()">Reintentar</app-button>
+    </div>
+  } @else if (!datos()) {
+    <p class="py-10 text-center text-sm text-neutral-500">Cargando línea de tiempo…</p>
+  } @else {
+    @let d = datos()!;
+    <div class="flex flex-col gap-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <app-badge [tono]="ESTADO[d.estado].tono">{{ ESTADO[d.estado].label }}</app-badge>
+        @if (!d.isActive) {
+          <app-badge tono="danger">Anulado</app-badge>
+        }
+        @if (abierto()) {
+          <span class="text-xs text-neutral-500">Tiempos en curso calculados a las {{ hora(d.calculadoUtc) }}</span>
+        }
+      </div>
+
+      <!-- Tiempos clave -->
+      <section aria-labelledby="lt-tiempos">
+        <h3 id="lt-tiempos" class="mb-3 text-sm font-bold uppercase tracking-wide text-neutral-500">Tiempos</h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          @for (i of d.indicadores; track i.clave) {
+            @let estilo = ESTADO_TIEMPO[i.estado];
+            <div class="rounded-xl border p-4" [class]="estilo?.tarjeta ?? 'border-neutral-200 bg-white'">
+              <p class="text-sm font-semibold text-neutral-700">{{ i.titulo }}</p>
+              <p class="mt-1 text-2xl font-extrabold" [class]="estilo?.valor ?? 'text-neutral-900'">
+                {{ duracion(i.minutos) }}
+                @if (!i.hastaUtc) {
+                  <span class="text-sm font-semibold">y contando</span>
+                }
+              </p>
+              <p class="mt-1 text-xs text-neutral-600">
+                @if (meta(i); as m) {
+                  {{ m }}
+                }
+                @if (estilo) {
+                  · {{ estilo.texto }}
+                }
+              </p>
+              <p class="mt-1 text-xs text-neutral-500">
+                {{ hora(i.desdeUtc) }} → {{ i.hastaUtc ? hora(i.hastaUtc) : 'pendiente' }}
+              </p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Momentos -->
+      <section aria-labelledby="lt-momentos">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <h3 id="lt-momentos" class="text-sm font-bold uppercase tracking-wide text-neutral-500">Momentos</h3>
+          @if (totalEvidencias() > 0) {
+            <app-button variant="ghost" [bloque]="false" (click)="verEvidencias.set(!verEvidencias())">
+              {{ verEvidencias() ? 'Ocultar evidencias' : 'Mostrar evidencias (' + totalEvidencias() + ')' }}
+            </app-button>
+          }
+        </div>
+
+        <ol class="relative ml-4 border-l-2 border-neutral-200">
+          @for (h of hitos(); track $index; let idx = $index) {
+            @if (h.minutosDesdeAnterior !== null && !h.menor) {
+              <li class="-ml-px py-1 pl-6 text-xs font-semibold text-neutral-500" aria-hidden="true">
+                + {{ duracion(h.minutosDesdeAnterior) }}
+              </li>
+            }
+            <li class="relative pb-4 pl-6">
+              <span
+                class="absolute -left-[17px] top-0 flex h-8 w-8 items-center justify-center rounded-full ring-4 ring-white"
+                [class]="
+                  esFinal(h)
+                    ? 'bg-secondary-600 text-white'
+                    : h.menor
+                      ? 'bg-neutral-100 text-neutral-500'
+                      : 'bg-primary-600 text-white'
+                "
+              >
+                <app-icon [name]="icono(h)" class="h-4 w-4" />
+              </span>
+              <div class="flex flex-wrap items-baseline gap-x-2" [class.text-sm]="h.menor">
+                <span class="font-bold text-neutral-900">{{ h.titulo }}</span>
+                @if (h.unidadFicha) {
+                  <span class="text-sm text-neutral-600">· Unidad {{ h.unidadFicha }}</span>
+                }
+              </div>
+              <p class="text-sm text-neutral-600">
+                {{ conFecha()[idx] ? fechaHora(h.fechaUtc) : hora(h.fechaUtc) }}
+                @if (h.aproximado) {
+                  <span class="text-xs text-neutral-500" title="La hora exacta aún no se registra: se toma la de registro del evento">(aprox.)</span>
+                }
+              </p>
+              @if (h.detalle) {
+                <p class="text-sm text-neutral-700">{{ h.detalle }}</p>
+              }
+            </li>
+          }
+          @if (abierto()) {
+            <li class="relative pl-6">
+              <span class="absolute -left-[9px] top-1 h-4 w-4 animate-pulse rounded-full bg-warning-500 ring-4 ring-white"></span>
+              <p class="text-sm font-semibold text-warning-800">En curso</p>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  }
+</app-dialogo>

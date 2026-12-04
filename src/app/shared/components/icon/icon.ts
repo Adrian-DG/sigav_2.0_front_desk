@@ -48,6 +48,9 @@ const ICONOS = {
   ambulancia: 'M1 4h13v12H1V4Zm13 4h4l4 4v4h-8V8ZM5.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm13 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM7.5 7v6m-3-3h6',
   grua: 'M2 17V9h8v8m0 0h7m4 0V12l-3-4h-5v9M2 9l7-6 2 3M11 6v3M6.5 21a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Zm11 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   asignar: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4',
+  lineaTiempo: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Zm0-15v5l3 3',
+  camara: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2v11ZM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+  completado: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4 12 14l-3-3',
 } as const;
 
 export type IconName = keyof typeof ICONOS;

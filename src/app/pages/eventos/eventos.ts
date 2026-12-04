@@ -20,6 +20,7 @@ import { Paginador } from '../../shared/components/paginador/paginador';
 import { Selector } from '../../shared/components/selector/selector';
 import { HasPermissionDirective } from '../../shared/directives/has-permission.directive';
 import { EventoDetalle } from './evento-detalle/evento-detalle';
+import { LineaTiempoEvento } from './linea-tiempo/linea-tiempo-evento';
 import { NuevoEvento, type EventoAsignado } from './nuevo-evento/nuevo-evento';
 import { DesignarApoyo } from './designar-apoyo/designar-apoyo';
 import { textoApoyoDesignado, type DesignarApoyoResult } from './asignacion.model';
@@ -69,6 +70,7 @@ type FiltroActivo = { etiqueta: string; valor: string; quitar: () => void };
     Icon,
     MenuContextual,
     EventoDetalle,
+    LineaTiempoEvento,
     NuevoEvento,
     DesignarApoyo,
     HasPermissionDirective,
@@ -187,6 +189,8 @@ export class Eventos {
 
   /** Evento abierto en el diálogo de detalle. */
   protected readonly detalleId = signal<number | null>(idDeUrl(this.url.get('evento')));
+  /** Evento abierto en la línea de tiempo. */
+  protected readonly lineaTiempoId = signal<number | null>(null);
 
   // Call center (permiso eventos.asignar): crear un evento y asignarlo a una unidad
   protected readonly permisoAsignar = Permisos.AsignarEventos;
@@ -230,6 +234,7 @@ export class Eventos {
   protected abrirOpciones(evento: MouseEvent, item: EventoListItem): void {
     const opciones: OpcionMenu[] = [
       { label: 'Ver detalle', icono: 'detalle', accion: () => this.detalleId.set(item.id) },
+      { label: 'Ver línea de tiempo', icono: 'lineaTiempo', accion: () => this.lineaTiempoId.set(item.id) },
       { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
     // Solo el apoyo que la unidad en campo pidió y aún no se asigna

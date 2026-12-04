@@ -218,3 +218,44 @@ export type SolicitudApoyoPendiente = {
 
 /** RolUnidadEventoEnum.ApoyoSolicitado. */
 export const ROL_APOYO_SOLICITADO = 3;
+
+/** Mirrors GetLineaTiempoEvento.cs EstadoTiempoEnum: un tiempo frente a su meta. */
+export const EstadoTiempo = {
+  SinMeta: 0,
+  Dentro: 1,
+  Fuera: 2,
+  EnEspera: 3,
+  Vencido: 4,
+} as const;
+export type EstadoTiempo = (typeof EstadoTiempo)[keyof typeof EstadoTiempo];
+
+/** GET /eventos/{id}/linea-tiempo (LineaTiempoEventoViewModel). */
+export type LineaTiempoEvento = {
+  eventoId: number;
+  estado: EstadoEvento;
+  isActive: boolean;
+  canalReporte: number;
+  calculadoUtc: string;
+  /** hastaUtc null = aún no ocurre: minutos es lo que lleva hasta calculadoUtc. */
+  indicadores: {
+    clave: string;
+    titulo: string;
+    desdeUtc: string;
+    hastaUtc: string | null;
+    minutos: number;
+    metaMinutos: number | null;
+    estado: EstadoTiempo;
+  }[];
+  /** En orden. menor: detalle plegable (evidencias); aproximado: hora tomada de otra. */
+  hitos: {
+    tipo: string;
+    fechaUtc: string;
+    titulo: string;
+    detalle: string | null;
+    unidadFicha: string | null;
+    tipoApoyo: TipoApoyo | null;
+    aproximado: boolean;
+    menor: boolean;
+    minutosDesdeAnterior: number | null;
+  }[];
+};

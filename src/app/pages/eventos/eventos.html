@@ -230,6 +230,7 @@
 </app-module-page>
 
 <app-evento-detalle [eventoId]="detalleId()" (cerrar)="detalleId.set(null)" />
+<app-linea-tiempo-evento [eventoId]="lineaTiempoId()" (cerrar)="lineaTiempoId.set(null)" />
 <app-nuevo-evento *hasPermission="permisoAsignar" [abierto]="nuevoEventoAbierto()" (cerrar)="nuevoEventoAbierto.set(false)"
   (asignado)="asignado($event)" />
 <app-menu-contextual />

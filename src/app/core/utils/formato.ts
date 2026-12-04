@@ -64,3 +64,18 @@ export function fechaCorta(fecha: string, conDia = false): string {
     ...(conDia ? { weekday: 'short' } : {}),
   });
 }
+
+/** Solo la hora (RD), p. ej. "3:05 p. m.": para los momentos de un mismo evento. */
+export function hora(valor: string): string {
+  return aFecha(valor).toLocaleTimeString('es-DO', { timeZone: ZONA_RD, hour: 'numeric', minute: '2-digit' });
+}
+
+/** Minutos como "45 min" o "1 h 20 min" (redondeados al minuto; menos de uno = "< 1 min"). */
+export function duracion(minutos: number): string {
+  const total = Math.round(minutos);
+  if (total < 1) return '< 1 min';
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
