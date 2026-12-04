@@ -23,15 +23,22 @@ import { EventoDetalle } from './evento-detalle/evento-detalle';
 import { LineaTiempoEvento } from './linea-tiempo/linea-tiempo-evento';
 import { NuevoEvento, type EventoAsignado } from './nuevo-evento/nuevo-evento';
 import { DesignarApoyo } from './designar-apoyo/designar-apoyo';
+import { HistorialEvento } from './historial-evento/historial-evento';
+import { PrioridadEventoDialogo } from './prioridad-evento/prioridad-evento';
+import { ReasignarEvento } from './reasignar-evento/reasignar-evento';
+import { alertaCriticos } from './alerta-criticos';
 import { textoApoyoDesignado, type DesignarApoyoResult } from './asignacion.model';
 import { AuthService } from '../../core/services/auth.service';
 import {
   CATEGORIA_EVENTO,
   ESTADO_EVENTO,
   EstadoEvento,
+  type CambioUnidadEvento,
   type EventoListItem,
   type FiltrosEventos,
   type OpcionFiltro,
+  PRIORIDAD_EVENTO,
+  PrioridadEvento,
   TIPO_APOYO,
   TipoApoyo,
 } from './eventos.model';
@@ -73,6 +80,9 @@ type FiltroActivo = { etiqueta: string; valor: string; quitar: () => void };
     LineaTiempoEvento,
     NuevoEvento,
     DesignarApoyo,
+    HistorialEvento,
+    ReasignarEvento,
+    PrioridadEventoDialogo,
     HasPermissionDirective,
   ],
   templateUrl: './eventos.html',
@@ -81,6 +91,9 @@ export class Eventos {
   protected readonly estados = Object.values(EstadoEvento).map((valor) => ({ valor, ...ESTADO_EVENTO[valor] }));
   protected readonly ESTADO = ESTADO_EVENTO;
   protected readonly CATEGORIA = CATEGORIA_EVENTO;
+  protected readonly PRIORIDAD = PRIORIDAD_EVENTO;
+  protected readonly PrioridadEvento = PrioridadEvento;
+  protected readonly prioridades = Object.values(PrioridadEvento).map((valor) => ({ valor, ...PRIORIDAD_EVENTO[valor] }));
   protected readonly fechaHora = fechaHora;
   protected readonly tamano = TAMANO_PAGINA;
 
@@ -90,6 +103,7 @@ export class Eventos {
   private readonly http = inject(HttpClient);
 
   protected readonly estado = signal<EstadoEvento | null>(estadoDeUrl(this.url.get('estado')));
+  protected readonly prioridad = signal<PrioridadEvento | null>(prioridadDeUrl(this.url.get('prioridad')));
   protected readonly desde = signal(fechaDeUrl(this.url.get('desde')));
   protected readonly hasta = signal(fechaDeUrl(this.url.get('hasta')));
   protected readonly agenteId = signal(idDeUrl(this.url.get('agenteId')));
@@ -104,6 +118,7 @@ export class Eventos {
   protected readonly pagina = linkedSignal<unknown[], number>({
     source: () => [
       this.estado(),
+      this.prioridad(),
       this.desde(),
       this.hasta(),
       this.agenteId(),
@@ -124,6 +139,7 @@ export class Eventos {
   protected readonly eventos = httpResource<PagedResult<EventoListItem>>(() => {
     const params: Record<string, string | number> = { page: this.pagina(), size: TAMANO_PAGINA };
     if (this.estado() !== null) params['estado'] = this.estado()!;
+    if (this.prioridad() !== null) params['prioridad'] = this.prioridad()!;
     if (this.desde()) params['desde'] = this.desde();
     if (this.hasta()) params['hasta'] = this.hasta();
     if (this.agenteId() !== null) params['agenteId'] = this.agenteId()!;
@@ -165,6 +181,8 @@ export class Eventos {
 
     if (this.estado() !== null)
       activos.push({ etiqueta: 'Estado', valor: ESTADO_EVENTO[this.estado()!].label, quitar: () => this.estado.set(null) });
+    if (this.prioridad() !== null)
+      activos.push({ etiqueta: 'Prioridad', valor: PRIORIDAD_EVENTO[this.prioridad()!].label, quitar: () => this.prioridad.set(null) });
     if (this.desde() || this.hasta()) {
       const desde = this.desde() ? fechaCorta(this.desde()) : '…';
       const hasta = this.hasta() ? fechaCorta(this.hasta()) : '…';
@@ -191,6 +209,12 @@ export class Eventos {
   protected readonly detalleId = signal<number | null>(idDeUrl(this.url.get('evento')));
   /** Evento abierto en la línea de tiempo. */
   protected readonly lineaTiempoId = signal<number | null>(null);
+  /** Evento abierto en el histórico (permiso eventos.historial). */
+  protected readonly historialId = signal<number | null>(null);
+  /** Evento que se reasigna a otra unidad (null: diálogo cerrado). */
+  protected readonly reasignando = signal<{ eventoId: number; unidadId: number | null; ficha: string } | null>(null);
+  /** Evento cuya prioridad se cambia (null: diálogo cerrado). */
+  protected readonly priorizando = signal<{ eventoId: number; actual: PrioridadEvento } | null>(null);
 
   // Call center (permiso eventos.asignar): crear un evento y asignarlo a una unidad
   protected readonly permisoAsignar = Permisos.AsignarEventos;
@@ -204,6 +228,9 @@ export class Eventos {
   private readonly menu = viewChild.required(MenuContextual);
 
   constructor() {
+    // Un evento crítico nuevo suena y avisa aunque el listado esté filtrado o en otra página
+    alertaCriticos((id) => this.detalleId.set(id));
+
     // Eventos nuevos o que cambian de estado aparecen sin recargar (se mantiene la página y los filtros)
     alCambiar('eventos', () => {
       this.eventos.reload();
@@ -215,6 +242,7 @@ export class Eventos {
     effect(() => {
       const queryParams: Record<string, string | number | null> = {
         estado: this.estado(),
+        prioridad: this.prioridad(),
         desde: this.desde() || null,
         hasta: this.hasta() || null,
         agenteId: this.agenteId(),
@@ -235,8 +263,27 @@ export class Eventos {
     const opciones: OpcionMenu[] = [
       { label: 'Ver detalle', icono: 'detalle', accion: () => this.detalleId.set(item.id) },
       { label: 'Ver línea de tiempo', icono: 'lineaTiempo', accion: () => this.lineaTiempoId.set(item.id) },
-      { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
     ];
+    if (this.auth.hasPermission(Permisos.HistorialEventos))
+      opciones.push({ label: 'Ver histórico', icono: 'detalle', accion: () => this.historialId.set(item.id) });
+    // La central cambia la unidad o la prioridad de un evento sin completar
+    if (item.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos)) {
+      opciones.push(
+        {
+          label: 'Reasignar unidad',
+          icono: 'asignar',
+          accion: () => this.reasignando.set({ eventoId: item.id, unidadId: item.unidadId, ficha: item.unidadFicha }),
+        },
+        {
+          label: 'Cambiar prioridad',
+          icono: 'notificacion',
+          accion: () => this.priorizando.set({ eventoId: item.id, actual: item.prioridad ?? PrioridadEvento.Normal }),
+        },
+      );
+    }
+    opciones.push(
+      { label: 'Imprimir formulario (PDF)', icono: 'imprimir', accion: () => this.imprimirFormulario(item.id) },
+    );
     // Solo el apoyo que la unidad en campo pidió y aún no se asigna
     for (const tipo of item.apoyosPendientes ?? []) {
       if (!this.puedeDesignar(tipo)) continue;
@@ -327,6 +374,27 @@ export class Eventos {
     this.estado.set(valor ? (Number(valor) as EstadoEvento) : null);
   }
 
+  protected cambiarPrioridad(valor: string): void {
+    this.prioridad.set(valor ? (Number(valor) as PrioridadEvento) : null);
+  }
+
+  protected reasignado(r: CambioUnidadEvento): void {
+    this.reasignando.set(null);
+    this.avisos.exito(
+      r.notificada
+        ? `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad recibió la notificación.`
+        : `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad no tiene la app conectada: lo verá al abrirla.`,
+    );
+    this.eventos.reload();
+  }
+
+  protected prioridadCambiada(p: PrioridadEvento): void {
+    const id = this.priorizando()?.eventoId;
+    this.priorizando.set(null);
+    this.avisos.exito(`Evento No. ${id}: prioridad ${PRIORIDAD_EVENTO[p].label.toLowerCase()}.`);
+    this.eventos.reload();
+  }
+
 
   /** Si el usuario puede asignar ese tipo de apoyo (ambulancia: prehospitalaria.asignar; grúa: eventos.asignar). */
   protected puedeDesignar(tipo: TipoApoyo): boolean {
@@ -340,6 +408,7 @@ export class Eventos {
 
   protected limpiarFiltros(): void {
     this.estado.set(null);
+    this.prioridad.set(null);
     this.desde.set('');
     this.hasta.set('');
     this.agenteId.set(null);
@@ -361,6 +430,12 @@ function idDeUrl(valor: string | null): number | null {
 function estadoDeUrl(valor: string | null): EstadoEvento | null {
   const estado = Number(valor) as EstadoEvento;
   return Object.values(EstadoEvento).includes(estado) ? estado : null;
+}
+
+/** Prioridad de un query param, o null si falta o no es una conocida. */
+function prioridadDeUrl(valor: string | null): PrioridadEvento | null {
+  const p = Number(valor) as PrioridadEvento;
+  return Object.values(PrioridadEvento).includes(p) ? p : null;
 }
 
 /** Fecha yyyy-MM-dd de un query param, o vacío si falta o no tiene ese formato. */

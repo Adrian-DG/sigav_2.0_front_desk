@@ -62,6 +62,14 @@
           }
         </select>
       </app-filtro>
+      <app-filtro etiqueta="Prioridad">
+        <select class="control w-full" (change)="cambiarPrioridad($any($event.target).value)">
+          <option value="" [selected]="prioridad() === null">Todas</option>
+          @for (p of prioridades; track p.valor) {
+          <option [value]="p.valor" [selected]="prioridad() === p.valor">{{ p.label }}</option>
+          }
+        </select>
+      </app-filtro>
       <app-filtro etiqueta="Desde">
         <input type="date" class="control w-full" [value]="desde()" [max]="hasta() || null"
           (change)="desde.set($any($event.target).value)" />
@@ -82,7 +90,7 @@
         <app-selector [opciones]="opciones().unidades" [placeholder]="filtros.isLoading() ? 'Cargando…' : 'Todas'"
           [(valor)]="unidadId" />
       </app-filtro>
-      <app-filtro etiqueta="Denominación" class="sm:col-span-2">
+      <app-filtro etiqueta="Denominación">
         <app-selector [opciones]="opciones().denominaciones" [placeholder]="filtros.isLoading() ? 'Cargando…' : 'Todas'"
           [(valor)]="denominacionId" />
       </app-filtro>
@@ -134,7 +142,10 @@
           </thead>
           <tbody>
             @for (evento of r.items; track evento.id) {
-            <tr class="cursor-pointer" (click)="detalleId.set(evento.id)" (contextmenu)="abrirOpciones($event, evento)">
+            <!-- Los críticos sin completar se marcan con un borde rojo a la izquierda -->
+            <tr class="cursor-pointer"
+              [class.critico]="evento.prioridad === PrioridadEvento.Critica && evento.estado !== 3"
+              (click)="detalleId.set(evento.id)" (contextmenu)="abrirOpciones($event, evento)">
               <!-- Evento: N.º y fecha; estado y categorías en una línea; tipos debajo -->
               <td class="min-w-64">
                 <p class="text-xs text-neutral-500">
@@ -142,6 +153,11 @@
                   fechaHora(evento.fechaHoraReporte) }}
                 </p>
                 <div class="mt-1 flex flex-wrap items-center gap-1">
+                  @if (evento.prioridad && evento.prioridad !== PrioridadEvento.Normal) {
+                  <app-badge [tono]="PRIORIDAD[evento.prioridad].tono">
+                    {{ evento.prioridad === PrioridadEvento.Critica ? '● ' : '' }}{{ PRIORIDAD[evento.prioridad].label }}
+                  </app-badge>
+                  }
                   <app-badge [tono]="ESTADO[evento.estado].tono">{{ ESTADO[evento.estado].label }}</app-badge>
                   @if (evento.solicitandoApoyo) {
                   <app-badge tono="warning">Solicitando apoyo</app-badge>
@@ -231,6 +247,11 @@
 
 <app-evento-detalle [eventoId]="detalleId()" (cerrar)="detalleId.set(null)" />
 <app-linea-tiempo-evento [eventoId]="lineaTiempoId()" (cerrar)="lineaTiempoId.set(null)" />
+<app-historial-evento [eventoId]="historialId()" (cerrar)="historialId.set(null)" />
+<app-reasignar-evento [eventoId]="reasignando()?.eventoId ?? null" [unidadActualId]="reasignando()?.unidadId ?? null"
+  [unidadActualFicha]="reasignando()?.ficha ?? null" (cerrar)="reasignando.set(null)" (reasignado)="reasignado($event)" />
+<app-prioridad-evento [eventoId]="priorizando()?.eventoId ?? null" [actual]="priorizando()?.actual ?? PrioridadEvento.Normal"
+  (cerrar)="priorizando.set(null)" (cambiada)="prioridadCambiada($event)" />
 <app-nuevo-evento *hasPermission="permisoAsignar" [abierto]="nuevoEventoAbierto()" (cerrar)="nuevoEventoAbierto.set(false)"
   (asignado)="asignado($event)" />
 <app-menu-contextual />

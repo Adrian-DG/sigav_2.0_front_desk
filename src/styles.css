@@ -109,4 +109,8 @@ body {
   .tabla tbody tr:last-child td {
     @apply border-b-0;
   }
+  /* Evento crítico sin completar (heridos o ambulancia): borde rojo en la primera celda */
+  .tabla tbody tr.critico td:first-child {
+    @apply border-l-4 border-l-danger-500 bg-danger-50/40;
+  }
 }

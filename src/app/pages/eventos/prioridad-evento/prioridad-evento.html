@@ -1,0 +1,54 @@
+<app-dialogo
+  [abierto]="eventoId() !== null"
+  [titulo]="'Prioridad del evento #' + (eventoId() ?? '')"
+  descripcion="Al fijarla, el sistema deja de calcularla sola. Las unidades del evento reciben el aviso."
+  [ocupado]="enviando()"
+  (cerrar)="cerrar.emit()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2" role="radiogroup" aria-label="Prioridad">
+      @for (o of opciones; track o.valor) {
+        <label
+          class="flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2 text-sm"
+          [class]="prioridad() === o.valor ? 'border-primary-300 bg-primary-50' : 'border-neutral-200 hover:border-primary-300'"
+        >
+          <input
+            type="radio"
+            name="prioridad-evento"
+            class="mt-1 h-4 w-4 accent-primary-600"
+            [disabled]="enviando()"
+            [checked]="prioridad() === o.valor"
+            (change)="prioridad.set(o.valor)"
+          />
+          <span>
+            <app-badge [tono]="o.tono">{{ o.label }}</app-badge>
+            @if (o.valor === actual()) {
+              <span class="ml-1 text-xs text-neutral-500">(actual)</span>
+            }
+            <span class="mt-1 block text-neutral-600">{{ o.descripcion }}</span>
+          </span>
+        </label>
+      }
+    </div>
+
+    <label class="flex flex-col gap-1.5 text-sm">
+      <span class="font-semibold text-neutral-700">Motivo (opcional)</span>
+      <textarea
+        class="control min-h-16 w-full"
+        maxlength="500"
+        [disabled]="enviando()"
+        [value]="motivo()"
+        (input)="motivo.set($any($event.target).value)"
+      ></textarea>
+    </label>
+
+    @if (error()) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="prioridad() === actual()" (click)="guardar()">
+    Guardar prioridad
+  </app-button>
+</app-dialogo>

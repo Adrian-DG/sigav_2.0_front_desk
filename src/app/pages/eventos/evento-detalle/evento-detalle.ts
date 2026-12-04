@@ -19,7 +19,10 @@ import {
   CATEGORIA_EVENTO,
   ESTADO_EVENTO,
   EstadoEvento,
+  type CambioUnidadEvento,
   type EventoDetalle as Detalle,
+  PRIORIDAD_EVENTO,
+  PrioridadEvento,
   ROL_CIUDADANO,
   ROL_UNIDAD,
   SEXO,
@@ -28,6 +31,10 @@ import {
   TipoApoyo,
 } from '../eventos.model';
 import { DesignarApoyo } from '../designar-apoyo/designar-apoyo';
+import { CorregirEvento } from '../corregir-evento/corregir-evento';
+import { HistorialEvento } from '../historial-evento/historial-evento';
+import { PrioridadEventoDialogo } from '../prioridad-evento/prioridad-evento';
+import { ReasignarEvento } from '../reasignar-evento/reasignar-evento';
 import { EvidenciaImagen } from './evidencia-imagen';
 
 type Evidencia = Detalle['evidencias'][number];
@@ -42,7 +49,20 @@ type Ciudadano = Detalle['ciudadanos'][number];
 @Component({
   selector: 'app-evento-detalle',
   standalone: true,
-  imports: [Dialogo, DialogoAcciones, Badge, Button, Icon, EvidenciaImagen, AtencionDetalle, DesignarApoyo],
+  imports: [
+    Dialogo,
+    DialogoAcciones,
+    Badge,
+    Button,
+    Icon,
+    EvidenciaImagen,
+    AtencionDetalle,
+    DesignarApoyo,
+    CorregirEvento,
+    HistorialEvento,
+    ReasignarEvento,
+    PrioridadEventoDialogo,
+  ],
   templateUrl: './evento-detalle.html',
 })
 export class EventoDetalle {
@@ -62,6 +82,8 @@ export class EventoDetalle {
   protected readonly ROL_CIUDADANO = ROL_CIUDADANO;
   protected readonly SEXO = SEXO;
   protected readonly TIPO_EVIDENCIA = TIPO_EVIDENCIA;
+  protected readonly PRIORIDAD = PRIORIDAD_EVENTO;
+  protected readonly PrioridadEvento = PrioridadEvento;
   protected readonly fechaHora = fechaHora;
 
   protected readonly evento = httpResource<Detalle>(() => {
@@ -107,6 +129,47 @@ export class EventoDetalle {
   protected apoyoDesignado(rs: DesignarApoyoResult[]): void {
     this.designando.set(null);
     this.avisos.exito(textoApoyoDesignado(rs));
+    this.evento.reload();
+  }
+
+  // ------------------------------------------------ Acciones de la central: histórico, reasignar, prioridad y correcciones
+
+  protected readonly puedeVerHistorial = this.auth.hasPermission(Permisos.HistorialEventos);
+  protected readonly puedeCorregir = this.auth.hasPermission(Permisos.CorregirEventos);
+  /** Reasignar y cambiar la prioridad: call center, evento activo sin completar. */
+  protected readonly puedeGestionar = computed(() => {
+    const e = this.detalle();
+    return !!e && e.isActive && e.estado !== EstadoEvento.Completado && this.auth.hasPermission(Permisos.AsignarEventos);
+  });
+  protected readonly principal = computed(() => this.detalle()?.unidades.find((u) => u.rol === 1) ?? null);
+
+  protected readonly verHistorial = signal(false);
+  protected readonly reasignando = signal(false);
+  protected readonly priorizando = signal(false);
+  protected readonly corrigiendoPersona = signal<Ciudadano | null>(null);
+  protected readonly corrigiendoVehiculo = signal<Detalle['vehiculos'][number] | null>(null);
+
+  protected reasignado(r: CambioUnidadEvento): void {
+    this.reasignando.set(false);
+    this.avisos.exito(
+      r.notificada
+        ? `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad recibió la notificación.`
+        : `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad no tiene la app conectada: lo verá al abrirla.`,
+    );
+    this.evento.reload();
+  }
+
+  protected prioridadCambiada(p: PrioridadEvento): void {
+    this.priorizando.set(false);
+    this.avisos.exito(`Prioridad ${PRIORIDAD_EVENTO[p].label.toLowerCase()}.`);
+    this.evento.reload();
+  }
+
+  protected corregido(r: { cambio: boolean; foto: boolean }): void {
+    this.corrigiendoPersona.set(null);
+    this.corrigiendoVehiculo.set(null);
+    const foto = r.foto ? ' Se agregó la foto.' : '';
+    this.avisos.exito(r.cambio ? `Corrección guardada en el histórico.${foto}` : `Los datos ya eran esos: no hubo cambios.${foto}`);
     this.evento.reload();
   }
 

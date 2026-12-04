@@ -1,0 +1,115 @@
+<app-dialogo
+  [abierto]="eventoId() !== null"
+  [titulo]="'Reasignar evento #' + (eventoId() ?? '')"
+  [descripcion]="
+    (unidadActualFicha() ? 'Hoy lo atiende ' + unidadActualFicha() + '. ' : '') +
+    'La unidad nueva recibe el aviso con lo registrado; la anterior deja de verlo.'
+  "
+  [ocupado]="enviando()"
+  [sucio]="!!unidadId() || !!motivo()"
+  (cerrar)="cerrar.emit()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-sm font-semibold text-neutral-600">Unidades con sesión en la app</p>
+      <app-button variant="ghost" [bloque]="false" [loading]="cargando()" (click)="recargar()">
+        <app-icon name="actualizar" class="h-4 w-4" /> Actualizar
+      </app-button>
+    </div>
+
+    @if (errorLista(); as e) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">
+        {{ e }}
+        <button type="button" class="font-bold underline" (click)="recargar()">Reintentar</button>
+      </p>
+    } @else if (cargando()) {
+      <p class="py-6 text-center text-sm text-neutral-500">Buscando unidades…</p>
+    } @else if (!lista().length) {
+      <p class="rounded-xl bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-600">
+        No hay otras unidades con sesión abierta en la app.
+      </p>
+    } @else {
+      <ul class="flex max-h-[40vh] flex-col gap-2 overflow-y-auto" role="radiogroup" aria-label="Unidad que recibe el evento">
+        @for (u of lista(); track u.unidadId) {
+          <li
+            class="rounded-xl border px-3 py-2 text-sm"
+            [class]="
+              !elegible(u)
+                ? 'border-neutral-100 bg-neutral-50 text-neutral-400'
+                : unidadId() === u.unidadId
+                  ? 'border-primary-300 bg-primary-50'
+                  : 'border-neutral-200 hover:border-primary-300'
+            "
+          >
+            <label class="flex items-start gap-3" [class.cursor-pointer]="elegible(u)">
+              <input
+                type="radio"
+                name="reasignar-unidad"
+                class="mt-1 h-4 w-4 accent-primary-600"
+                [disabled]="!elegible(u) || enviando()"
+                [checked]="unidadId() === u.unidadId"
+                (change)="elegir(u)"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold" [class.text-neutral-900]="elegible(u)">{{ u.ficha }}</span>
+                  <app-badge [tono]="ESTADOS[u.estado].tono">{{ ESTADOS[u.estado].label }}</app-badge>
+                  @if (participa(u)) {
+                    <app-badge tono="primary">En este evento</app-badge>
+                  } @else if (!u.disponible) {
+                    <app-badge tono="warning">Ocupada</app-badge>
+                  }
+                  @if (!u.conectadaNotificaciones) {
+                    <app-badge tono="neutral">Sin notificaciones</app-badge>
+                  }
+                </span>
+                <span class="block text-xs">{{ u.denominacion ?? 'Sin denominación' }}{{ u.tramo ? ' · ' + u.tramo : '' }}</span>
+              </span>
+            </label>
+
+            @if (unidadId() === u.unidadId && u.agentes.length > 1) {
+              <div class="mt-2 flex flex-col gap-1.5 pl-7" role="radiogroup" [attr.aria-label]="'Personal de ' + u.ficha">
+                @for (a of u.agentes; track a.agenteId) {
+                  @let libre = a.disponible || a.eventoId === eventoId();
+                  <label class="flex items-center gap-2 text-xs" [class]="libre ? 'cursor-pointer text-neutral-800' : 'text-neutral-400'">
+                    <input
+                      type="radio"
+                      class="h-3.5 w-3.5 accent-primary-600"
+                      name="reasignar-agente"
+                      [disabled]="!libre || enviando()"
+                      [checked]="agenteId() === a.agenteId"
+                      (change)="agenteId.set(a.agenteId)"
+                    />
+                    <span class="font-semibold">{{ describirAgente(a) }}</span>
+                    <span>· {{ a.esComponente ? 'Componente' : 'Agente de la sesión' }} · {{ ocupacionAgente(a) }}</span>
+                  </label>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+
+    <label class="flex flex-col gap-1.5 text-sm">
+      <span class="font-semibold text-neutral-700">Motivo</span>
+      <textarea
+        class="control min-h-20 w-full"
+        maxlength="500"
+        placeholder="Ej.: hay heridos y la motorizada no puede trasladarlos"
+        [disabled]="enviando()"
+        [value]="motivo()"
+        (input)="motivo.set($any($event.target).value)"
+      ></textarea>
+    </label>
+
+    @if (error()) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="!elegida() || !motivoValido()" (click)="reasignar()">
+    <app-icon name="asignar" class="h-4 w-4" /> Reasignar
+  </app-button>
+</app-dialogo>

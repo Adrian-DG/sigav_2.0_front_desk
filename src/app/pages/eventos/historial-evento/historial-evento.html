@@ -1,0 +1,98 @@
+<app-dialogo
+  [abierto]="eventoId() !== null"
+  [titulo]="'Histórico · Evento #' + (eventoId() ?? '')"
+  descripcion="Quién cambió qué, desde dónde y por qué"
+  ancho="amplio"
+  (cerrar)="cerrar.emit()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Filtrar el histórico">
+      @for (f of FILTROS; track f.valor) {
+        <button
+          type="button"
+          role="radio"
+          class="min-h-9 rounded-full border px-3 text-sm font-semibold transition-colors"
+          [class]="
+            filtro() === f.valor
+              ? 'border-primary-300 bg-primary-50 text-primary-800'
+              : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50'
+          "
+          [attr.aria-checked]="filtro() === f.valor"
+          (click)="filtro.set(f.valor)"
+        >
+          {{ f.label }}
+        </button>
+      }
+    </div>
+
+    @if (error()) {
+      <div class="flex flex-col items-center gap-3 py-6 text-center">
+        <p class="text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+        <app-button variant="ghost" [bloque]="false" (click)="historial.reload()">Reintentar</app-button>
+      </div>
+    } @else if (!dias()) {
+      <p class="py-10 text-center text-sm text-neutral-500">Cargando histórico…</p>
+    } @else if (!dias()!.length) {
+      <p class="rounded-xl bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-600">
+        {{ filtro() === 0 ? 'Sin modificaciones desde su registro.' : 'No hay cambios de este tipo.' }}
+      </p>
+    } @else {
+      @for (g of dias(); track g.dia) {
+        <section [attr.aria-label]="g.dia">
+          <h3 class="mb-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">{{ g.dia }}</h3>
+          <ol class="flex flex-col gap-2">
+            @for (l of g.lineas; track l.id) {
+              <li class="rounded-xl border border-neutral-100 px-4 py-3 text-sm">
+                <div class="flex flex-wrap items-center gap-2">
+                  <app-icon [name]="icono(l)" class="h-4 w-4 text-neutral-500" />
+                  <span class="font-bold text-neutral-900">{{ l.titulo }}</span>
+                  <app-badge [tono]="ORIGEN[l.origen].tono">{{ ORIGEN[l.origen].label }}</app-badge>
+                  <span class="ml-auto text-xs text-neutral-500">{{ hora(l.fechaUtc) }}</span>
+                </div>
+                @if (l.detalle) {
+                  <p class="mt-1 text-neutral-700">{{ l.detalle }}</p>
+                }
+                <p class="mt-1 text-xs text-neutral-500">
+                  {{ l.autor ?? 'Sistema' }}{{ l.unidadFicha ? ' · ' + l.unidadFicha : '' }}
+                </p>
+                @if (l.motivo) {
+                  <p class="mt-2 rounded-lg bg-neutral-50 px-3 py-2 text-neutral-800">
+                    <span class="font-semibold">Motivo:</span> {{ l.motivo }}
+                  </p>
+                }
+
+                @if (l.cambios.length) {
+                  @if (plegable(l)) {
+                    <button type="button" class="mt-2 text-xs font-bold text-primary-600 hover:underline" (click)="alternar(l)">
+                      {{ desplegada(l) ? 'Ocultar cambios' : 'Ver ' + l.cambios.length + (l.cambios.length === 1 ? ' cambio' : ' cambios') }}
+                    </button>
+                  }
+                  @if (desplegada(l)) {
+                    <table class="mt-2 w-full text-xs">
+                      <thead class="sr-only">
+                        <tr>
+                          <th>Campo</th>
+                          <th>Antes</th>
+                          <th>Después</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of l.cambios; track c.campo) {
+                          <tr class="border-t border-neutral-100">
+                            <td class="py-1.5 pr-3 font-semibold whitespace-nowrap text-neutral-600">{{ c.titulo }}</td>
+                            <td class="py-1.5 pr-3 text-danger-700 line-through">{{ c.antes ?? '—' }}</td>
+                            <td class="py-1.5 font-semibold text-secondary-700">→ {{ c.despues ?? '—' }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  }
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  </div>
+</app-dialogo>

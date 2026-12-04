@@ -1,0 +1,143 @@
+<app-dialogo
+  [abierto]="abierto()"
+  [titulo]="titulo()"
+  [descripcion]="'Evento #' + (eventoId() ?? '') + '. Cada campo cambiado queda en el histórico con su valor anterior.'"
+  [ocupado]="enviando()"
+  [sucio]="sucio()"
+  (cerrar)="cerrar.emit()"
+>
+  <div class="flex flex-col gap-4">
+    @if (persona(); as p) {
+      <p class="text-sm text-neutral-600">{{ ROL[p.rol] }}</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Cédula o pasaporte</span>
+          <input class="control w-full font-mono" maxlength="20" autocomplete="off" [disabled]="enviando()"
+            [value]="identificacion()" (input)="cambiar(identificacion, $any($event.target).value)" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Teléfono</span>
+          <input class="control w-full" maxlength="20" autocomplete="off" [disabled]="enviando()"
+            [value]="telefono()" (input)="cambiar(telefono, $any($event.target).value)" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Nombre</span>
+          <input class="control w-full" maxlength="100" autocomplete="off" [disabled]="enviando()"
+            [value]="nombre()" (input)="cambiar(nombre, $any($event.target).value)" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Apellido</span>
+          <input class="control w-full" maxlength="100" autocomplete="off" [disabled]="enviando()"
+            [value]="apellido()" (input)="cambiar(apellido, $any($event.target).value)" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Sexo</span>
+          <select class="control w-full" [disabled]="enviando()" (change)="cambiar(sexo, +$any($event.target).value)">
+            @for (s of sexos; track s.valor) {
+              <option [value]="s.valor" [selected]="sexo() === s.valor">{{ s.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Edad</span>
+          <input class="control w-full" inputmode="numeric" maxlength="3" autocomplete="off" [disabled]="enviando()"
+            [class.border-danger-500]="edadInvalida()" [value]="edad()" (input)="cambiar(edad, $any($event.target).value)" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm sm:col-span-2">
+          <span class="font-semibold text-neutral-700">Nacionalidad</span>
+          <select class="control w-full" [disabled]="enviando()"
+            (change)="cambiar(nacionalidadId, $any($event.target).value ? +$any($event.target).value : null)">
+            <option value="" [selected]="nacionalidadId() === null">No indicada</option>
+            @for (n of nacionalidades(); track n.id) {
+              <option [value]="n.id" [selected]="nacionalidadId() === n.id">{{ n.nombre }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+
+    @if (vehiculo()) {
+      <div class="grid gap-3 sm:grid-cols-2">
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Placa</span>
+          <input class="control w-full font-mono uppercase" maxlength="20" autocomplete="off" [disabled]="enviando()"
+            [value]="placa()" (input)="cambiar(placa, $any($event.target).value)" />
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Tipo de vehículo</span>
+          <select class="control w-full" [disabled]="enviando()"
+            (change)="cambiar(tipoVehiculoId, $any($event.target).value ? +$any($event.target).value : null)">
+            <option value="" [selected]="tipoVehiculoId() === null">No indicado</option>
+            @for (t of tiposVehiculo(); track t.id) {
+              <option [value]="t.id" [selected]="tipoVehiculoId() === t.id">{{ t.nombre }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Marca</span>
+          <select class="control w-full" [disabled]="enviando()" (change)="cambiarMarca($any($event.target).value)">
+            <option value="" [selected]="marca() === ''">No indicada</option>
+            @for (m of marcas(); track m.id) {
+              <option [value]="m.id" [selected]="marca() === '' + m.id">{{ m.nombre }}</option>
+            }
+            <option [value]="OTRO" [selected]="marca() === OTRO">Otra (escribir)</option>
+          </select>
+          @if (marca() === OTRO) {
+            <input class="control w-full" maxlength="100" placeholder="Marca" [disabled]="enviando()"
+              [value]="marcaTexto()" (input)="cambiar(marcaTexto, $any($event.target).value)" />
+          }
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm">
+          <span class="font-semibold text-neutral-700">Modelo</span>
+          <select class="control w-full" [disabled]="enviando()" (change)="cambiar(modelo, $any($event.target).value)">
+            <option value="" [selected]="modelo() === ''">No indicado</option>
+            @for (m of modelos(); track m.id) {
+              <option [value]="m.id" [selected]="modelo() === '' + m.id">{{ m.nombre }}</option>
+            }
+            <option [value]="OTRO" [selected]="modelo() === OTRO">Otro (escribir)</option>
+          </select>
+          @if (modelo() === OTRO) {
+            <input class="control w-full" maxlength="100" placeholder="Modelo" [disabled]="enviando()"
+              [value]="modeloTexto()" (input)="cambiar(modeloTexto, $any($event.target).value)" />
+          }
+        </label>
+        <label class="flex flex-col gap-1.5 text-sm sm:col-span-2">
+          <span class="font-semibold text-neutral-700">Color</span>
+          <select class="control w-full" [disabled]="enviando()" (change)="cambiar(color, $any($event.target).value)">
+            <option value="" [selected]="color() === ''">No indicado</option>
+            @for (c of colores(); track c.id) {
+              <option [value]="c.id" [selected]="color() === '' + c.id">{{ c.nombre }}</option>
+            }
+            <option [value]="OTRO" [selected]="color() === OTRO">Otro (escribir)</option>
+          </select>
+          @if (color() === OTRO) {
+            <input class="control w-full" maxlength="50" placeholder="Color" [disabled]="enviando()"
+              [value]="colorTexto()" (input)="cambiar(colorTexto, $any($event.target).value)" />
+          }
+        </label>
+      </div>
+    }
+
+    <label class="flex flex-col gap-1.5 text-sm">
+      <span class="font-semibold text-neutral-700">{{ persona() ? 'Foto de la cédula' : 'Foto de la placa' }} (opcional)</span>
+      <input type="file" class="text-sm" accept="image/jpeg,image/png,image/webp" [disabled]="enviando()"
+        (change)="elegirFoto($any($event.target))" />
+    </label>
+
+    <label class="flex flex-col gap-1.5 text-sm">
+      <span class="font-semibold text-neutral-700">Motivo de la corrección</span>
+      <textarea class="control min-h-16 w-full" maxlength="500" placeholder="Ej.: la cédula se registró con un dígito equivocado"
+        [disabled]="enviando()" [value]="motivo()" (input)="cambiar(motivo, $any($event.target).value)"></textarea>
+    </label>
+
+    @if (error()) {
+      <p class="rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" role="alert">{{ error() }}</p>
+    }
+  </div>
+
+  <app-button dialogoAcciones variant="ghost" [bloque]="false" [disabled]="enviando()" (click)="cerrar.emit()">Cancelar</app-button>
+  <app-button dialogoAcciones [bloque]="false" [loading]="enviando()" [disabled]="!motivo().trim()" (click)="guardar()">
+    <app-icon name="editar" class="h-4 w-4" /> Guardar corrección
+  </app-button>
+</app-dialogo>

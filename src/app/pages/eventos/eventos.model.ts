@@ -16,6 +16,16 @@ export const ESTADO_EVENTO: Record<EstadoEvento, { label: string; tono: TonoBadg
   [EstadoEvento.EnEsperaApoyo]: { label: 'En espera de apoyo', tono: 'accent' },
 };
 
+/** Domain/Enums PrioridadEventoEnum: la calcula el servidor (heridos o ambulancia = crítica; accidente = alta) y la central puede fijarla. */
+export const PrioridadEvento = { Normal: 1, Alta: 2, Critica: 3 } as const;
+export type PrioridadEvento = (typeof PrioridadEvento)[keyof typeof PrioridadEvento];
+
+export const PRIORIDAD_EVENTO: Record<PrioridadEvento, { label: string; tono: TonoBadge }> = {
+  [PrioridadEvento.Normal]: { label: 'Normal', tono: 'neutral' },
+  [PrioridadEvento.Alta]: { label: 'Alta', tono: 'warning' },
+  [PrioridadEvento.Critica]: { label: 'Crítica', tono: 'danger' },
+};
+
 export const CATEGORIA_EVENTO: Record<CategoriaEvento, { label: string; tono: TonoBadge }> = {
   [CategoriaEvento.Asistencia]: { label: 'Asistencia', tono: 'primary' },
   [CategoriaEvento.Accidente]: { label: 'Accidente', tono: 'danger' },
@@ -46,6 +56,8 @@ export type EventoListItem = {
   solicitandoApoyo: boolean;
   /** Tipos de apoyo pedidos sin designar (vacío si no hay o el evento está completado). */
   apoyosPendientes?: TipoApoyo[] | null;
+  /** Un backend anterior no la envía: se toma como normal. */
+  prioridad?: PrioridadEvento;
 };
 
 /** Opción de un filtro (Application/Features/Operaciones/Eventos/GetFiltrosEventos.cs). */
@@ -140,6 +152,11 @@ export type EventoDetalle = {
     descripcion: string;
     /** Tipos atendidos al vehículo (ids de `tipos`). */
     tipoEventoIds: number[];
+    /** Ids de catálogo (null: no indicado o texto libre en marca/modelo/color), para corregirlo. */
+    tipoVehiculoId?: number | null;
+    marcaId?: number | null;
+    modeloId?: number | null;
+    colorId?: number | null;
   }[];
   ciudadanos: {
     id: number;
@@ -152,6 +169,7 @@ export type EventoDetalle = {
     edad?: number | null;
     telefono: string | null;
     nacionalidad: string | null;
+    nacionalidadId?: number | null;
     vehiculoId: number | null;
     /** Tipos atendidos a la persona (ids de `tipos`); vacío = comparte los de su vehículo. */
     tipoEventoIds: number[];
@@ -171,6 +189,83 @@ export type EventoDetalle = {
   createdAt: string;
   /** Pedidos de apoyo (ambulancia o grúa) de la unidad en campo. */
   solicitudesApoyo?: SolicitudApoyo[] | null;
+  prioridad?: PrioridadEvento;
+  /** La fijó la central: la regla automática ya no la cambia. */
+  prioridadManual?: boolean;
+  /** Vehículos que remolcó la grúa. */
+  serviciosGrua?: ServicioGrua[] | null;
+};
+
+/** Mirrors EventoViewModels.cs ServicioGruaViewModel. */
+export type ServicioGrua = {
+  id: number;
+  unidadId: number;
+  unidadFicha: string;
+  placa: string | null;
+  vehiculo: string | null;
+  destino: string;
+  comentario: string | null;
+  registradoUtc: string;
+};
+
+/** GET /catalogos/* (CatalogoItemViewModel). */
+export type CatalogoItem = { id: number; nombre: string };
+
+/** Domain/Enums AccionHistorialEventoEnum. */
+export const AccionHistorial = {
+  Registrado: 1,
+  DatosActualizados: 2,
+  Correccion: 3,
+  EstadoCambiado: 4,
+  PrioridadCambiada: 5,
+  Reasignado: 6,
+  Traspasado: 7,
+  AgenteCambiado: 8,
+  ApoyoSolicitado: 9,
+  ApoyoDesignado: 10,
+  ApoyoAgregado: 11,
+  ApoyoLlego: 12,
+  ApoyoRetirado: 13,
+  EvidenciaAgregada: 14,
+  AtencionRegistrada: 15,
+  ServicioGrua: 16,
+  Completado: 17,
+  Anulado: 18,
+} as const;
+export type AccionHistorial = (typeof AccionHistorial)[keyof typeof AccionHistorial];
+
+/** Domain/Enums OrigenCambioEnum. */
+export const OrigenCambio = { Sistema: 0, App: 1, Web: 2 } as const;
+export type OrigenCambio = (typeof OrigenCambio)[keyof typeof OrigenCambio];
+
+/** GetHistorialEvento.cs FiltroHistorialEventoEnum. */
+export const FiltroHistorial = { Todo: 0, Correcciones: 1, Estados: 2, Unidades: 3 } as const;
+export type FiltroHistorial = (typeof FiltroHistorial)[keyof typeof FiltroHistorial];
+
+/** GET /eventos/{id}/historial (HistorialEventoViewModel), más antiguas primero. */
+export type HistorialEvento = {
+  id: number;
+  fechaUtc: string;
+  accion: AccionHistorial;
+  titulo: string;
+  detalle: string | null;
+  origen: OrigenCambio;
+  /** Usuario del front desk o agente de la app; null = sistema. */
+  autor: string | null;
+  unidadFicha: string | null;
+  motivo: string | null;
+  /** Correcciones: cada campo con su valor anterior y el nuevo. */
+  cambios: { campo: string; titulo: string; antes: string | null; despues: string | null }[];
+};
+
+/** PATCH /eventos/{id}/reasignar (CambioUnidadEventoResult). */
+export type CambioUnidadEvento = {
+  eventoId: number;
+  unidadId: number;
+  ficha: string;
+  agenteId: number;
+  estado: EstadoEvento;
+  notificada: boolean;
 };
 
 /** Domain/Enums/TipoApoyoEnum.cs: la ambulancia la designa Prehospitalaria; la grúa, el call center (R5). */

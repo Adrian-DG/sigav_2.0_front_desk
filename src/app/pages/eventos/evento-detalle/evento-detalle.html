@@ -17,6 +17,11 @@
     <div class="flex flex-col gap-6">
       <!-- Resumen -->
       <div class="flex flex-wrap items-center gap-2">
+        @if (e.prioridad && e.prioridad !== PrioridadEvento.Normal) {
+          <app-badge [tono]="PRIORIDAD[e.prioridad].tono" [attr.title]="e.prioridadManual ? 'Fijada por la central' : 'Calculada por el sistema'">
+            Prioridad {{ PRIORIDAD[e.prioridad].label.toLowerCase() }}{{ e.prioridadManual ? ' · central' : '' }}
+          </app-badge>
+        }
         <app-badge [tono]="ESTADO[e.estado].tono">{{ ESTADO[e.estado].label }}</app-badge>
         @if (solicitudPendiente() && e.isActive && e.estado !== 3) {
           <app-badge tono="warning">Solicitando apoyo</app-badge>
@@ -163,6 +168,9 @@
                   <th>Contacto</th>
                   <th>Vehículo</th>
                   <th>Atendido</th>
+                  @if (puedeCorregir && e.isActive) {
+                    <th><span class="sr-only">Corregir</span></th>
+                  }
                 </tr>
               </thead>
               <tbody>
@@ -189,6 +197,14 @@
                         }
                       }
                     </td>
+                    @if (puedeCorregir && e.isActive) {
+                      <td class="text-right">
+                        <button type="button" class="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-primary-600 hover:bg-primary-50"
+                          [attr.aria-label]="'Corregir a ' + nombre(c)" (click)="corrigiendoPersona.set(c)">
+                          <app-icon name="editar" class="h-4 w-4" /> Corregir
+                        </button>
+                      </td>
+                    }
                   </tr>
                 }
               </tbody>
@@ -231,6 +247,12 @@
             @for (v of e.vehiculos; track v.id) {
               <li class="text-neutral-900">
                 {{ describir(v) }}
+                @if (puedeCorregir && e.isActive) {
+                  <button type="button" class="ml-2 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-bold text-primary-600 hover:bg-primary-50"
+                    [attr.aria-label]="'Corregir el vehículo ' + describir(v)" (click)="corrigiendoVehiculo.set(v)">
+                    <app-icon name="editar" class="h-4 w-4" /> Corregir
+                  </button>
+                }
                 @if (tiposDe(e, v.tipoEventoIds); as tipos) {
                   @if (tipos.length) {
                     <span class="mt-1 flex flex-wrap gap-1">
@@ -247,6 +269,26 @@
           <p class="text-sm text-neutral-500">No se registraron vehículos.</p>
         }
       </section>
+
+      @if (e.serviciosGrua?.length) {
+        <section>
+          <h3 class="mb-2 flex items-center gap-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">
+            <app-icon name="grua" class="h-4 w-4" /> Remolques
+          </h3>
+          <ul class="flex flex-col gap-2">
+            @for (s of e.serviciosGrua; track s.id) {
+              <li class="rounded-xl border border-neutral-100 px-4 py-3 text-sm">
+                <p class="font-bold text-neutral-900">{{ s.placa ?? 'Sin placa' }}{{ s.vehiculo ? ' · ' + s.vehiculo : '' }}</p>
+                <p class="text-neutral-700">Destino: {{ s.destino }}</p>
+                @if (s.comentario) {
+                  <p class="mt-1 whitespace-pre-line text-neutral-600">{{ s.comentario }}</p>
+                }
+                <p class="mt-1 text-xs text-neutral-500">{{ s.unidadFicha }} · {{ fechaHora(s.registradoUtc) }}</p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
 
       <section>
         <h3 class="mb-2 text-xs font-bold tracking-wide text-neutral-500 uppercase">
@@ -294,6 +336,21 @@
     </div>
   }
 
+  @if (puedeVerHistorial && detalle()) {
+    <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="verHistorial.set(true)">
+      <app-icon name="detalle" class="h-4 w-4" /> Histórico
+    </app-button>
+  }
+  @if (puedeGestionar()) {
+    <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="priorizando.set(true)">
+      <app-icon name="notificacion" class="h-4 w-4" /> Prioridad
+    </app-button>
+  }
+  @if (puedeGestionar()) {
+    <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="reasignando.set(true)">
+      <app-icon name="asignar" class="h-4 w-4" /> Reasignar
+    </app-button>
+  }
   @for (t of tiposDesignables(); track t) {
     <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="designando.set(t)">
       <app-icon [name]="TIPO_APOYO[t].icono" class="h-4 w-4" /> Designar {{ TIPO_APOYO[t].label }}
@@ -301,6 +358,28 @@
   }
   <app-button dialogoAcciones variant="ghost" [bloque]="false" (click)="cerrar.emit()">Cerrar</app-button>
 </app-dialogo>
+
+<app-historial-evento [eventoId]="verHistorial() ? eventoId() : null" (cerrar)="verHistorial.set(false)" />
+<app-reasignar-evento
+  [eventoId]="reasignando() ? eventoId() : null"
+  [unidadActualId]="principal()?.unidadId ?? null"
+  [unidadActualFicha]="principal()?.ficha ?? null"
+  (cerrar)="reasignando.set(false)"
+  (reasignado)="reasignado($event)"
+/>
+<app-prioridad-evento
+  [eventoId]="priorizando() ? eventoId() : null"
+  [actual]="detalle()?.prioridad ?? PrioridadEvento.Normal"
+  (cerrar)="priorizando.set(false)"
+  (cambiada)="prioridadCambiada($event)"
+/>
+<app-corregir-evento
+  [eventoId]="corrigiendoPersona() || corrigiendoVehiculo() ? eventoId() : null"
+  [persona]="corrigiendoPersona()"
+  [vehiculo]="corrigiendoVehiculo()"
+  (cerrar)="corrigiendoPersona.set(null); corrigiendoVehiculo.set(null)"
+  (corregido)="corregido($event)"
+/>
 
 <app-designar-apoyo
   [eventoId]="designando() !== null ? eventoId() : null"

@@ -7,6 +7,10 @@
 export const Permisos = {
   Eventos: 'eventos.ver',
   AsignarEventos: 'eventos.asignar',
+  /** Corregir identificación, nombres y placas de un evento y agregarle fotos (con motivo). */
+  CorregirEventos: 'eventos.corregir',
+  /** Ver el histórico de cambios de un evento. */
+  HistorialEventos: 'eventos.historial',
   NotificarUnidades: 'unidades.notificar',
   Agentes: 'agentes.ver',
   GestionarAgentes: 'agentes.gestionar',
