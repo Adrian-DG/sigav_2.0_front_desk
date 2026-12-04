@@ -12,7 +12,7 @@ import { AccionHistorial, FiltroHistorial, OrigenCambio, type HistorialEvento as
 
 const FILTROS: { valor: FiltroHistorial; label: string }[] = [
   { valor: FiltroHistorial.Todo, label: 'Todo' },
-  { valor: FiltroHistorial.Correcciones, label: 'Correcciones de la central' },
+  { valor: FiltroHistorial.Correcciones, label: 'Cambios de datos' },
   { valor: FiltroHistorial.Estados, label: 'Estados y prioridad' },
   { valor: FiltroHistorial.Unidades, label: 'Unidades y apoyos' },
 ];
