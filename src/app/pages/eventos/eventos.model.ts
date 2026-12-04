@@ -2,7 +2,7 @@ import type { TonoBadge } from '../../shared/components/badge/badge';
 import type { AtencionPrehospitalaria } from '../prehospitalaria/prehospitalaria.model';
 
 /** Domain/Enums EstadoEventoEnum. */
-export const EstadoEvento = { Pendiente: 1, EnCurso: 2, Completado: 3 } as const;
+export const EstadoEvento = { Pendiente: 1, EnCurso: 2, Completado: 3, EnEsperaApoyo: 4 } as const;
 export type EstadoEvento = (typeof EstadoEvento)[keyof typeof EstadoEvento];
 
 /** Domain/Enums CategoriaEventoEnum. */
@@ -13,6 +13,7 @@ export const ESTADO_EVENTO: Record<EstadoEvento, { label: string; tono: TonoBadg
   [EstadoEvento.Pendiente]: { label: 'Pendiente', tono: 'warning' },
   [EstadoEvento.EnCurso]: { label: 'En curso', tono: 'primary' },
   [EstadoEvento.Completado]: { label: 'Completado', tono: 'secondary' },
+  [EstadoEvento.EnEsperaApoyo]: { label: 'En espera de apoyo', tono: 'accent' },
 };
 
 export const CATEGORIA_EVENTO: Record<CategoriaEvento, { label: string; tono: TonoBadge }> = {
