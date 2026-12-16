@@ -63,6 +63,8 @@ export type EventoListItem = {
    * cuándo se le avisó. null si ya lo vio o no tenía que confirmarlo.
    */
   sinAcuseDesde?: string | null;
+  /** Evento pendiente cuya unidad principal avisó desde la app que va en camino: desde cuándo. */
+  enCaminoDesde?: string | null;
 };
 
 /** Minutos sin acuse a partir de los cuales el listado lo marca como alerta (la unidad quizá no se enteró). */
@@ -156,6 +158,8 @@ export type EventoDetalle = {
     fechaHoraAvisada?: string | null;
     /** Cuándo la unidad confirmó desde la app que vio el aviso; null = aún no. */
     fechaHoraRecibido?: string | null;
+    /** Cuándo la unidad avisó que salía hacia el lugar; null = no lo marcó. */
+    fechaHoraEnCamino?: string | null;
   }[];
   vehiculos: {
     id: number;
@@ -248,6 +252,8 @@ export const AccionHistorial = {
   Anulado: 18,
   /** La unidad confirmó desde la app que vio el aviso de la central. */
   Recibido: 19,
+  /** La unidad avisó desde la app que va en camino al lugar. */
+  EnCamino: 20,
 } as const;
 export type AccionHistorial = (typeof AccionHistorial)[keyof typeof AccionHistorial];
 

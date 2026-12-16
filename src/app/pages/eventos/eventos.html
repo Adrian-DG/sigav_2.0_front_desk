@@ -168,6 +168,11 @@
                     Sin confirmar{{ acuse.minutos > 0 ? ' · ' + acuse.minutos + ' min' : '' }}
                   </app-badge>
                   }
+                  @if (enCamino(evento); as camino) {
+                  <app-badge tono="primary" [title]="'La unidad ' + evento.unidadFicha + ' avisó desde la app que va hacia el lugar.'">
+                    En camino{{ camino.minutos > 0 ? ' · ' + camino.minutos + ' min' : '' }}
+                  </app-badge>
+                  }
                   @for (c of evento.categorias; track c) {
                   <app-badge [tono]="CATEGORIA[c].tono">{{ CATEGORIA[c].label }}</app-badge>
                   }

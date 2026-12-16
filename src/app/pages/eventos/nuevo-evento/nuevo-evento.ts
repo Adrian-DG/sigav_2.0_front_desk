@@ -1,4 +1,4 @@
-import { HttpClient, httpResource } from '@angular/common/http';
+import { HttpClient, HttpParams, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import type * as Leaflet from 'leaflet';
 
@@ -19,6 +19,7 @@ import {
   ocupacionAgente,
   distanciaKm,
   type AsignarEventoRequest,
+  type MunicipioUbicacion,
   type AsignarEventoResult,
   type CatalogoItem,
   type TipoEventoItem,
@@ -90,6 +91,15 @@ export class NuevoEvento {
   protected readonly guardando = signal(false);
   protected readonly erroresApi = signal<Record<string, string>>({});
   protected readonly errorGeneral = signal<string | null>(null);
+  /** Municipio que se tomó de la ubicación en el mapa (el operador puede cambiarlo); null si lo eligió a mano. */
+  protected readonly municipioDetectado = signal<MunicipioUbicacion | null>(null);
+  /** Descarta respuestas de ubicaciones anteriores si el operador movió el punto antes de que llegaran. */
+  private consultaMunicipio = 0;
+  /**
+   * Clave de idempotencia del envío en curso: se reutiliza al reintentar el mismo formulario (p. ej. tras
+   * un error de red con el evento ya creado) y se renueva si cambia el contenido o tras crearlo.
+   */
+  private envio: { requestId: string; huella: string } | null = null;
 
   // ------------------------------------------------ Catálogos (se piden al abrir por primera vez)
 
@@ -190,6 +200,7 @@ export class NuevoEvento {
       untracked(() => {
         this.abiertoAlgunaVez.set(true);
         this.form.set(this.vacio());
+        this.municipioDetectado.set(null);
         this.huellaInicial.set(huella(this.form()));
         this.intentado.set(false);
         this.erroresApi.set({});
@@ -224,6 +235,30 @@ export class NuevoEvento {
 
   protected cambiarProvincia(provinciaId: number | null): void {
     this.form.update((f) => ({ ...f, provinciaId, municipioId: null }));
+    this.municipioDetectado.set(null);
+  }
+
+  protected cambiarMunicipio(municipioId: number | null): void {
+    this.cambiar('municipioId', municipioId);
+    this.municipioDetectado.set(null);
+  }
+
+  /**
+   * El municipio sale del punto del mapa (límites oficiales, en el servidor): se preselecciona con su provincia.
+   * Fuera del país o sin respuesta se deja lo que haya para que el operador lo elija.
+   */
+  private detectarMunicipio(latitud: number, longitud: number): void {
+    const consulta = ++this.consultaMunicipio;
+    const params = new HttpParams().set('latitud', latitud.toFixed(6)).set('longitud', longitud.toFixed(6));
+    this.http.get<MunicipioUbicacion | null>(`${environment.apiUrl}/catalogos/municipios/ubicacion`, { params }).subscribe({
+      next: (m) => {
+        if (consulta !== this.consultaMunicipio) return;
+        this.municipioDetectado.set(m ?? null);
+        if (m) this.form.update((f) => ({ ...f, provinciaId: m.provinciaId, municipioId: m.municipioId }));
+      },
+      // Sin el dato, el operador elige provincia y municipio como antes
+      error: () => consulta === this.consultaMunicipio && this.municipioDetectado.set(null),
+    });
   }
 
   protected cambiarUnidad(unidadId: number | null): void {
@@ -243,7 +278,10 @@ export class NuevoEvento {
     const valor = texto.trim() === '' ? null : Number(texto);
     this.cambiar(campo, valor !== null && Number.isFinite(valor) ? valor : null);
     const { latitud, longitud } = this.form();
-    if (latitud !== null && longitud !== null) this.ubicarMarcador(latitud, longitud, true);
+    if (latitud !== null && longitud !== null) {
+      this.ubicarMarcador(latitud, longitud, true);
+      this.detectarMunicipio(latitud, longitud);
+    }
   }
 
   protected cancelar(): void {
@@ -255,6 +293,8 @@ export class NuevoEvento {
     if (Object.keys(this.errores()).length > 0 || this.guardando()) return;
 
     const f = this.form();
+    const huellaEnvio = huella(f);
+    if (this.envio?.huella !== huellaEnvio) this.envio = { requestId: crypto.randomUUID(), huella: huellaEnvio };
     const body: AsignarEventoRequest = {
       latitud: Number(f.latitud!.toFixed(6)),
       longitud: Number(f.longitud!.toFixed(6)),
@@ -266,6 +306,7 @@ export class NuevoEvento {
       direccion: f.direccion.trim() || null,
       comentario: f.comentario.trim() || null,
       canalReporte: f.canal,
+      requestId: this.envio.requestId,
     };
 
     this.guardando.set(true);
@@ -273,6 +314,7 @@ export class NuevoEvento {
     this.http.post<AsignarEventoResult>(`${environment.apiUrl}/asignaciones/eventos`, body).subscribe({
       next: (resultado) => {
         this.guardando.set(false);
+        this.envio = null;
         const unidad = this.unidades().find((u) => u.unidadId === resultado.unidadId);
         const agente = unidad?.agentes.find((a) => a.agenteId === resultado.agenteId);
         this.asignado.emit({ ...resultado, ficha: unidad?.ficha ?? '', agente: agente ? describirAgente(agente) : null });
@@ -309,6 +351,7 @@ export class NuevoEvento {
           this.cambiar('latitud', e.latlng.lat);
           this.cambiar('longitud', e.latlng.lng);
           this.ubicarMarcador(e.latlng.lat, e.latlng.lng, false);
+          this.detectarMunicipio(e.latlng.lat, e.latlng.lng);
         });
       }
       this.mapa.invalidateSize();

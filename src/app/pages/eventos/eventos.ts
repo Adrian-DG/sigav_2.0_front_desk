@@ -242,6 +242,11 @@ export class Eventos {
     return { minutos, alerta: minutos >= MINUTOS_ALERTA_ACUSE };
   }
 
+  /** La unidad principal avisó que va en camino: minutos desde que salió. null si no lo marcó. */
+  protected enCamino(evento: EventoListItem): { minutos: number } | null {
+    return evento.enCaminoDesde ? { minutos: minutosDesde(evento.enCaminoDesde, this.ahora()) } : null;
+  }
+
   constructor() {
     const reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(reloj));
@@ -375,8 +380,8 @@ export class Eventos {
     const destino = `${evento.ficha || 'la unidad'}${evento.agente ? ` (${evento.agente})` : ''}`;
     this.avisos.exito(
       evento.notificada
-        ? `Evento No. ${evento.id} asignado a ${destino}. La unidad recibió la notificación.`
-        : `Evento No. ${evento.id} asignado a ${destino}. La unidad no tiene la app conectada: lo verá como pendiente al abrirla.`,
+        ? `Evento No. ${evento.id} asignado a ${destino}. Aviso enviado: falta que la unidad confirme que lo vio.`
+        : `Evento No. ${evento.id} asignado a ${destino}. La app de la unidad no está al frente: la alerta le llega con su próximo envío de ubicación (~30 s) o al abrirla.`,
     );
     this.eventos.reload();
   }
@@ -400,8 +405,8 @@ export class Eventos {
     this.reasignando.set(null);
     this.avisos.exito(
       r.notificada
-        ? `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad recibió la notificación.`
-        : `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad no tiene la app conectada: lo verá al abrirla.`,
+        ? `Evento No. ${r.eventoId} reasignado a ${r.ficha}. Aviso enviado: falta que la unidad confirme que lo vio.`
+        : `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La app de la unidad no está al frente: la alerta le llega con su próximo envío de ubicación (~30 s) o al abrirla.`,
     );
     this.eventos.reload();
   }

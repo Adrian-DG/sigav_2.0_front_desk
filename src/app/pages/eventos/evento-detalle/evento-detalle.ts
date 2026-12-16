@@ -153,8 +153,8 @@ export class EventoDetalle {
     this.reasignando.set(false);
     this.avisos.exito(
       r.notificada
-        ? `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad recibió la notificación.`
-        : `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La unidad no tiene la app conectada: lo verá al abrirla.`,
+        ? `Evento No. ${r.eventoId} reasignado a ${r.ficha}. Aviso enviado: falta que la unidad confirme que lo vio.`
+        : `Evento No. ${r.eventoId} reasignado a ${r.ficha}. La app de la unidad no está al frente: la alerta le llega con su próximo envío de ubicación (~30 s) o al abrirla.`,
     );
     this.evento.reload();
   }

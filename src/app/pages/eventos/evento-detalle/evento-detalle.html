@@ -129,6 +129,15 @@
                   </p>
                 }
               }
+              @if (u.fechaHoraEnCamino && !u.fechaHoraRetirada) {
+                <p class="mt-1 text-xs text-neutral-500">
+                  Salió hacia el lugar {{ fechaHora(u.fechaHoraEnCamino) }}
+                  @let minSalida = minutosRespuesta(u.fechaHoraAvisada ?? null, u.fechaHoraEnCamino);
+                  @if (minSalida !== null) {
+                    <span class="font-semibold text-neutral-700">({{ minSalida }} min después del aviso)</span>
+                  }
+                </p>
+              }
             </li>
           }
         </ul>

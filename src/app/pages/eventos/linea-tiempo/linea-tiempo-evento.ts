@@ -33,6 +33,7 @@ const ICONO_HITO: Record<string, IconName> = {
   evidencia: 'camara',
   completado: 'completado',
   recibido: 'notificacion',
+  enCamino: 'ubicacion',
 };
 
 /**

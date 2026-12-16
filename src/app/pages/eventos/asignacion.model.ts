@@ -53,8 +53,8 @@ export function textoApoyoDesignado(rs: DesignarApoyoResult[]): string {
   const fichas = rs.map((r) => r.ficha).join(', ');
   const sinApp = rs.filter((r) => !r.notificada).map((r) => r.ficha);
   const base = `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${fichas} ${rs.length === 1 ? 'designada' : 'designadas'} al evento No. ${rs[0]?.eventoId}.`;
-  if (!sinApp.length) return `${base} ${rs.length === 1 ? 'Recibió' : 'Recibieron'} la notificación.`;
-  return `${base} ${sinApp.join(', ')} no ${sinApp.length === 1 ? 'tiene' : 'tienen'} la app conectada: lo ${sinApp.length === 1 ? 'verá' : 'verán'} al abrirla.`;
+  if (!sinApp.length) return `${base} Aviso enviado: falta que ${rs.length === 1 ? 'confirme que lo vio' : 'confirmen que lo vieron'}.`;
+  return `${base} ${sinApp.join(', ')} no ${sinApp.length === 1 ? 'tiene' : 'tienen'} la app al frente: la alerta les llega con su próximo envío de ubicación (~30 s) o al abrirla.`;
 }
 
 /** POST /asignaciones/eventos */
@@ -69,9 +69,30 @@ export type AsignarEventoRequest = {
   direccion: string | null;
   comentario: string | null;
   canalReporte: number;
+  /** Clave por envío: un reintento (doble clic, respuesta perdida) devuelve el mismo evento. */
+  requestId: string;
 };
 
-export type AsignarEventoResult = { id: number; unidadId: number; agenteId: number; notificada: boolean };
+/** `esDuplicado`: reintento de un envío ya registrado (es el evento creado antes). */
+export type AsignarEventoResult = {
+  id: number;
+  unidadId: number;
+  agenteId: number;
+  notificada: boolean;
+  esDuplicado?: boolean;
+};
+
+/**
+ * GET /catalogos/municipios/ubicacion: municipio en que cae la coordenada (204 si está fuera del país o el
+ * catálogo no lo tiene). `aproximado`: el punto quedó fuera de todo límite (costa, borde) y es el más cercano.
+ */
+export type MunicipioUbicacion = {
+  municipioId: number;
+  municipio: string;
+  provinciaId: number;
+  provincia: string;
+  aproximado: boolean;
+};
 
 /** GET /catalogos/tipos-evento */
 export type TipoEventoItem = { id: number; nombre: string; categoria: CategoriaEvento };

@@ -112,10 +112,14 @@
             [placeholder]="form().provinciaId ? 'Buscar municipio…' : 'Elija la provincia'"
             [deshabilitado]="guardando() || !form().provinciaId"
             [valor]="form().municipioId"
-            (valorChange)="cambiar('municipioId', $event)"
+            (valorChange)="cambiarMunicipio($event)"
           />
           @if (error('municipio', 'municipioid'); as e) {
             <span class="text-xs font-medium text-danger-600">{{ e }}</span>
+          } @else if (municipioDetectado(); as m) {
+            <span class="text-xs" [class]="m.aproximado ? 'font-medium text-warning-700' : 'text-neutral-500'">
+              {{ m.aproximado ? 'El punto está cerca del límite: confirme el municipio.' : 'Según el punto marcado en el mapa.' }}
+            </span>
           }
         </label>
         <label class="flex flex-col gap-1.5">
