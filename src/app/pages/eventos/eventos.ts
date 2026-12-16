@@ -1,5 +1,5 @@
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
@@ -33,6 +33,8 @@ import {
   CATEGORIA_EVENTO,
   ESTADO_EVENTO,
   EstadoEvento,
+  MINUTOS_ALERTA_ACUSE,
+  minutosDesde,
   type CambioUnidadEvento,
   type EventoListItem,
   type FiltrosEventos,
@@ -227,7 +229,23 @@ export class Eventos {
 
   private readonly menu = viewChild.required(MenuContextual);
 
+  /** Reloj del listado (cada 30 s): hace avanzar los minutos sin acuse sin recargar. */
+  private readonly ahora = signal(Date.now());
+
+  /**
+   * Acuse pendiente de la unidad principal: minutos desde el aviso y si ya es alerta (quizá no se enteró:
+   * llamarla por radio). null si ya lo vio o no tenía que confirmarlo.
+   */
+  protected sinAcuse(evento: EventoListItem): { minutos: number; alerta: boolean } | null {
+    if (!evento.sinAcuseDesde) return null;
+    const minutos = minutosDesde(evento.sinAcuseDesde, this.ahora());
+    return { minutos, alerta: minutos >= MINUTOS_ALERTA_ACUSE };
+  }
+
   constructor() {
+    const reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(reloj));
+
     // Un evento crítico nuevo suena y avisa aunque el listado esté filtrado o en otra página
     alertaCriticos((id) => this.detalleId.set(id));
 

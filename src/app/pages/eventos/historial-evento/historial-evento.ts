@@ -42,6 +42,7 @@ const ICONO: Partial<Record<AccionHistorial, IconName>> = {
   [AccionHistorial.ServicioGrua]: 'grua',
   [AccionHistorial.Completado]: 'completado',
   [AccionHistorial.Anulado]: 'eliminar',
+  [AccionHistorial.Recibido]: 'completado',
 };
 
 /**
