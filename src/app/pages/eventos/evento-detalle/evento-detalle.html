@@ -113,6 +113,22 @@
                   }
                 </p>
               }
+              <!-- Acuse de recibo: solo si la central le avisó (asignación, reasignación o apoyo designado) -->
+              @if (u.fechaHoraAvisada && !u.fechaHoraRetirada) {
+                @if (u.fechaHoraRecibido) {
+                  <p class="mt-1 text-xs text-neutral-500">
+                    Vio el aviso {{ fechaHora(u.fechaHoraRecibido) }}
+                    @let minAcuse = minutosRespuesta(u.fechaHoraAvisada, u.fechaHoraRecibido);
+                    @if (minAcuse !== null) {
+                      <span class="font-semibold text-neutral-700">({{ minAcuse }} min)</span>
+                    }
+                  </p>
+                } @else if (e.estado !== 3) {
+                  <p class="mt-1 text-xs font-semibold text-warning-700">
+                    Aún no confirma en la app que vio el aviso (enviado {{ fechaHora(u.fechaHoraAvisada) }})
+                  </p>
+                }
+              }
             </li>
           }
         </ul>

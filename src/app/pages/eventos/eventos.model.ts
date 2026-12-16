@@ -58,7 +58,18 @@ export type EventoListItem = {
   apoyosPendientes?: TipoApoyo[] | null;
   /** Un backend anterior no la envía: se toma como normal. */
   prioridad?: PrioridadEvento;
+  /**
+   * Evento abierto cuya unidad principal aún no confirma desde la app que vio el aviso de la central: desde
+   * cuándo se le avisó. null si ya lo vio o no tenía que confirmarlo.
+   */
+  sinAcuseDesde?: string | null;
 };
+
+/** Minutos sin acuse a partir de los cuales el listado lo marca como alerta (la unidad quizá no se enteró). */
+export const MINUTOS_ALERTA_ACUSE = 3;
+
+/** Minutos enteros transcurridos desde `iso` hasta `ahoraMs` (nunca negativos). */
+export const minutosDesde = (iso: string, ahoraMs: number) => Math.max(0, Math.floor((ahoraMs - Date.parse(iso)) / 60_000));
 
 /** Opción de un filtro (Application/Features/Operaciones/Eventos/GetFiltrosEventos.cs). */
 export type OpcionFiltro = { id: number; nombre: string; detalle: string | null };
@@ -141,6 +152,10 @@ export type EventoDetalle = {
     fechaHoraLlegada?: string | null;
     /** Cuándo el apoyo terminó su parte y se retiró (queda libre). */
     fechaHoraRetirada?: string | null;
+    /** Cuándo la central le avisó (asignación, reasignación o apoyo designado); null si no tenía que confirmar. */
+    fechaHoraAvisada?: string | null;
+    /** Cuándo la unidad confirmó desde la app que vio el aviso; null = aún no. */
+    fechaHoraRecibido?: string | null;
   }[];
   vehiculos: {
     id: number;
@@ -231,6 +246,8 @@ export const AccionHistorial = {
   ServicioGrua: 16,
   Completado: 17,
   Anulado: 18,
+  /** La unidad confirmó desde la app que vio el aviso de la central. */
+  Recibido: 19,
 } as const;
 export type AccionHistorial = (typeof AccionHistorial)[keyof typeof AccionHistorial];
 

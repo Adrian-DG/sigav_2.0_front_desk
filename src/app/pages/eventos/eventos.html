@@ -162,6 +162,12 @@
                   @if (evento.solicitandoApoyo) {
                   <app-badge tono="warning">Solicitando apoyo</app-badge>
                   }
+                  @if (sinAcuse(evento); as acuse) {
+                  <app-badge [tono]="acuse.alerta ? 'danger' : 'warning'"
+                    [title]="'La unidad ' + evento.unidadFicha + ' aún no confirma en la app que vio el evento' + (acuse.alerta ? ': comuníquese por radio.' : '.')">
+                    Sin confirmar{{ acuse.minutos > 0 ? ' · ' + acuse.minutos + ' min' : '' }}
+                  </app-badge>
+                  }
                   @for (c of evento.categorias; track c) {
                   <app-badge [tono]="CATEGORIA[c].tono">{{ CATEGORIA[c].label }}</app-badge>
                   }
