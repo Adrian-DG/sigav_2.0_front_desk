@@ -16,14 +16,19 @@
     <fieldset class="flex flex-col gap-3" [disabled]="guardando()">
       <legend class="mb-3 text-xs font-bold tracking-wider text-neutral-500 uppercase">Evento</legend>
 
-      <label class="flex flex-col gap-1.5 sm:w-64">
-        <span class="text-sm font-semibold text-neutral-600">Canal de reporte</span>
-        <select class="control" (change)="cambiar('canal', +$any($event.target).value)">
-          @for (c of canales; track c.id) {
-            <option [value]="c.id" [selected]="form().canal === c.id">{{ c.nombre }}</option>
-          }
-        </select>
-      </label>
+      <div class="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <label class="flex flex-col gap-1.5 sm:w-64">
+          <span class="text-sm font-semibold text-neutral-600">Canal de reporte</span>
+          <select class="control" (change)="cambiar('canal', +$any($event.target).value)">
+            @for (c of canales; track c.id) {
+              <option [value]="c.id" [selected]="form().canal === c.id">{{ c.nombre }}</option>
+            }
+          </select>
+        </label>
+        <p class="pb-2.5 text-sm text-neutral-500" title="Se toma al abrir este formulario: cuenta en el tiempo de despacho.">
+          Reporte recibido a las <span class="font-semibold text-neutral-700">{{ hora(reporteRecibido()) }}</span>
+        </p>
+      </div>
 
       <div class="flex flex-col gap-1.5">
         <span class="text-sm font-semibold text-neutral-600">Tipos de evento</span>

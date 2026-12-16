@@ -71,6 +71,8 @@ export type AsignarEventoRequest = {
   canalReporte: number;
   /** Clave por envío: un reintento (doble clic, respuesta perdida) devuelve el mismo evento. */
   requestId: string;
+  /** Cuándo llegó el reporte: al abrir el formulario (la llamada). Sin indicar, el servidor usa la hora de guardado. */
+  fechaHoraReporteUtc: string;
 };
 
 /** `esDuplicado`: reintento de un envío ya registrado (es el evento creado antes). */

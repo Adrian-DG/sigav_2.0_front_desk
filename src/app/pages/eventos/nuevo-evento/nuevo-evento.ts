@@ -5,7 +5,7 @@ import type * as Leaflet from 'leaflet';
 import { environment } from '../../../../environments/environment';
 import { ApiError } from '../../../core/models/api-error';
 import { huella } from '../../../core/utils/huella';
-import { mensajeDeError } from '../../../core/utils/formato';
+import { hora, mensajeDeError } from '../../../core/utils/formato';
 import { Button } from '../../../shared/components/button/button';
 import { Dialogo, DialogoAcciones } from '../../../shared/components/dialogo/dialogo';
 import { Selector, type OpcionSelector } from '../../../shared/components/selector/selector';
@@ -91,6 +91,12 @@ export class NuevoEvento {
   protected readonly guardando = signal(false);
   protected readonly erroresApi = signal<Record<string, string>>({});
   protected readonly errorGeneral = signal<string | null>(null);
+  /**
+   * Hora del reporte: cuando el operador abre el formulario para tomar la llamada, no cuando lo guarda. Así el
+   * tiempo de despacho cuenta también el tiempo en tomar los datos.
+   */
+  protected readonly reporteRecibido = signal(new Date().toISOString());
+  protected readonly hora = hora;
   /** Municipio que se tomó de la ubicación en el mapa (el operador puede cambiarlo); null si lo eligió a mano. */
   protected readonly municipioDetectado = signal<MunicipioUbicacion | null>(null);
   /** Descarta respuestas de ubicaciones anteriores si el operador movió el punto antes de que llegaran. */
@@ -200,6 +206,7 @@ export class NuevoEvento {
       untracked(() => {
         this.abiertoAlgunaVez.set(true);
         this.form.set(this.vacio());
+        this.reporteRecibido.set(new Date().toISOString());
         this.municipioDetectado.set(null);
         this.huellaInicial.set(huella(this.form()));
         this.intentado.set(false);
@@ -307,6 +314,7 @@ export class NuevoEvento {
       comentario: f.comentario.trim() || null,
       canalReporte: f.canal,
       requestId: this.envio.requestId,
+      fechaHoraReporteUtc: this.reporteRecibido(),
     };
 
     this.guardando.set(true);
